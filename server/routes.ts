@@ -1,0 +1,458 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
+import { storage } from "./storage";
+import type { GameState, Player, Card, GameMessage } from "@shared/schema";
+
+// Game logic utilities
+const suits = ['♣', '♠', '♥', '♦'];
+const suitStrength = { '♣': 1, '♠': 2, '♥': 3, '♦': 4 };
+const ranks = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const rankStrength = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14 };
+
+function shuffle(arr: any[]): void {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function createDeck(): Card[] {
+  const deck: Card[] = [];
+  for (let suit of suits) {
+    for (let rank of ranks) {
+      deck.push({ rank: rank.toString(), suit });
+    }
+  }
+  shuffle(deck);
+  return deck;
+}
+
+function getCardStrength(card: Card): number {
+  return rankStrength[card.rank as keyof typeof rankStrength] * 10 + suitStrength[card.suit as keyof typeof suitStrength];
+}
+
+function compareCards(a: Card, b: Card): number {
+  return getCardStrength(a) - getCardStrength(b);
+}
+
+// Game session management
+const activeSessions = new Map<string, {
+  gameState: GameState;
+  clients: Set<WebSocket>;
+  lastActivity: number;
+}>();
+
+function createGameState(gameId: string, playerNames: string[]): GameState {
+  const players: Player[] = playerNames.map((name, index) => ({
+    id: `player_${index}`,
+    name,
+    hand: [],
+    prediction: 0,
+    wins: 0,
+    points: 0,
+    connected: false
+  }));
+
+  return {
+    id: gameId,
+    players,
+    currentRound: 0,
+    roundOrder: [1,2,3,4,5,6,7,7,6,5,4,3,2,1],
+    currentRoundIndex: 0,
+    startingPlayerIndex: 0,
+    deck: [],
+    currentTrick: [],
+    gamePhase: 'waiting'
+  };
+}
+
+function dealCards(gameState: GameState, numCards: number): void {
+  gameState.deck = createDeck();
+  gameState.players.forEach(player => {
+    player.hand = [];
+    player.prediction = 0;
+    player.wins = 0;
+  });
+
+  for (let i = 0; i < numCards; i++) {
+    for (let player of gameState.players) {
+      const card = gameState.deck.pop();
+      if (card) player.hand.push(card);
+    }
+  }
+}
+
+function getPlayerOrder(gameState: GameState): Player[] {
+  const ordered: Player[] = [];
+  for (let i = 0; i < gameState.players.length; i++) {
+    ordered.push(gameState.players[(gameState.startingPlayerIndex + i) % gameState.players.length]);
+  }
+  return ordered;
+}
+
+function calculateRoundScores(gameState: GameState): void {
+  for (let player of gameState.players) {
+    const correct = (player.wins === player.prediction);
+    const gained = correct ? 10 : player.wins;
+    player.points += gained;
+  }
+}
+
+function broadcastToSession(sessionId: string, message: GameMessage): void {
+  const session = activeSessions.get(sessionId);
+  if (!session) return;
+
+  const messageStr = JSON.stringify(message);
+  session.clients.forEach(client => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(messageStr);
+    }
+  });
+}
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Create HTTP server
+  const httpServer = createServer(app);
+
+  // Create WebSocket server
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+
+  // WebSocket connection handling
+  wss.on('connection', (ws, request) => {
+    console.log('New WebSocket connection');
+    
+    let sessionId: string | null = null;
+    let playerId: string | null = null;
+
+    ws.on('message', (data) => {
+      try {
+        const message = JSON.parse(data.toString());
+        
+        switch (message.type) {
+          case 'joinGame':
+            sessionId = message.gameId || 'default';
+            playerId = message.playerId;
+            
+            if (!activeSessions.has(sessionId)) {
+              // Create new game session
+              const gameState = createGameState(sessionId, ['Alice', 'Bob', 'Charlie']);
+              activeSessions.set(sessionId, {
+                gameState,
+                clients: new Set(),
+                lastActivity: Date.now()
+              });
+            }
+            
+            const session = activeSessions.get(sessionId)!;
+            session.clients.add(ws);
+            session.lastActivity = Date.now();
+            
+            // Mark player as connected
+            if (playerId) {
+              const player = session.gameState.players.find(p => p.id === playerId);
+              if (player) player.connected = true;
+            }
+            
+            // Send current game state
+            ws.send(JSON.stringify({
+              type: 'gameState',
+              data: session.gameState,
+              timestamp: Date.now()
+            }));
+            
+            // Broadcast player joined
+            broadcastToSession(sessionId, {
+              type: 'playerJoined',
+              data: { playerId },
+              timestamp: Date.now()
+            });
+            break;
+
+          case 'startGame':
+            if (sessionId) {
+              const session = activeSessions.get(sessionId);
+              if (session) {
+                session.gameState.gamePhase = 'dealing';
+                startNewRound(session.gameState);
+                broadcastToSession(sessionId, {
+                  type: 'gameStarted',
+                  data: session.gameState,
+                  timestamp: Date.now()
+                });
+              }
+            }
+            break;
+
+          case 'makePrediction':
+            if (sessionId && playerId) {
+              const session = activeSessions.get(sessionId);
+              if (session) {
+                const player = session.gameState.players.find(p => p.id === playerId);
+                if (player) {
+                  player.prediction = message.prediction;
+                  broadcastToSession(sessionId, {
+                    type: 'predictionMade',
+                    data: { playerId, prediction: message.prediction },
+                    timestamp: Date.now()
+                  });
+                  
+                  // Check if all predictions are made
+                  const allPredicted = session.gameState.players.every(p => p.prediction !== undefined);
+                  if (allPredicted) {
+                    session.gameState.gamePhase = 'playing';
+                    broadcastToSession(sessionId, {
+                      type: 'gameState',
+                      data: session.gameState,
+                      timestamp: Date.now()
+                    });
+                  }
+                }
+              }
+            }
+            break;
+
+          case 'playCard':
+            if (sessionId && playerId) {
+              const session = activeSessions.get(sessionId);
+              if (session) {
+                const player = session.gameState.players.find(p => p.id === playerId);
+                if (player && message.cardIndex !== undefined) {
+                  const card = player.hand.splice(message.cardIndex, 1)[0];
+                  if (card) {
+                    session.gameState.currentTrick.push({ player, card });
+                    broadcastToSession(sessionId, {
+                      type: 'cardPlayed',
+                      data: { playerId, card },
+                      timestamp: Date.now()
+                    });
+                    
+                    // Check if trick is complete
+                    if (session.gameState.currentTrick.length === session.gameState.players.length) {
+                      processTrick(session.gameState);
+                    }
+                  }
+                }
+              }
+            }
+            break;
+
+          case 'autoPlay':
+            if (sessionId) {
+              const session = activeSessions.get(sessionId);
+              if (session) {
+                autoPlayGame(session.gameState, sessionId);
+              }
+            }
+            break;
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+        ws.send(JSON.stringify({
+          type: 'error',
+          data: { message: 'Invalid message format' },
+          timestamp: Date.now()
+        }));
+      }
+    });
+
+    ws.on('close', () => {
+      console.log('WebSocket connection closed');
+      if (sessionId) {
+        const session = activeSessions.get(sessionId);
+        if (session) {
+          session.clients.delete(ws);
+          
+          // Mark player as disconnected
+          if (playerId) {
+            const player = session.gameState.players.find(p => p.id === playerId);
+            if (player) player.connected = false;
+          }
+          
+          // Clean up empty sessions
+          if (session.clients.size === 0) {
+            activeSessions.delete(sessionId);
+          } else {
+            broadcastToSession(sessionId, {
+              type: 'playerLeft',
+              data: { playerId },
+              timestamp: Date.now()
+            });
+          }
+        }
+      }
+    });
+  });
+
+  function startNewRound(gameState: GameState): void {
+    const roundNum = gameState.roundOrder[gameState.currentRoundIndex];
+    dealCards(gameState, roundNum);
+    gameState.gamePhase = 'predicting';
+    gameState.currentTrick = [];
+  }
+
+  function processTrick(gameState: GameState): void {
+    // Sort by card strength, highest wins
+    gameState.currentTrick.sort((a, b) => compareCards(b.card, a.card));
+    const winner = gameState.currentTrick[0].player;
+    winner.wins++;
+    
+    broadcastToSession(gameState.id, {
+      type: 'trickWon',
+      data: { winner: winner.id, trick: gameState.currentTrick },
+      timestamp: Date.now()
+    });
+    
+    gameState.currentTrick = [];
+    
+    // Check if round is complete
+    if (gameState.players.every(p => p.hand.length === 0)) {
+      endRound(gameState);
+    }
+  }
+
+  function endRound(gameState: GameState): void {
+    calculateRoundScores(gameState);
+    gameState.currentRoundIndex++;
+    gameState.startingPlayerIndex = (gameState.startingPlayerIndex + 1) % gameState.players.length;
+    
+    broadcastToSession(gameState.id, {
+      type: 'roundEnded',
+      data: gameState.players.map(p => ({ id: p.id, points: p.points, wins: p.wins, prediction: p.prediction })),
+      timestamp: Date.now()
+    });
+    
+    if (gameState.currentRoundIndex >= gameState.roundOrder.length) {
+      endGame(gameState);
+    } else {
+      setTimeout(() => startNewRound(gameState), 3000);
+    }
+  }
+
+  function endGame(gameState: GameState): void {
+    gameState.gamePhase = 'finished';
+    const sortedPlayers = [...gameState.players].sort((a, b) => b.points - a.points);
+    gameState.winner = sortedPlayers[0];
+    
+    broadcastToSession(gameState.id, {
+      type: 'gameEnded',
+      data: { winner: gameState.winner, finalScores: sortedPlayers },
+      timestamp: Date.now()
+    });
+  }
+
+  async function autoPlayGame(gameState: GameState, sessionId: string): Promise<void> {
+    while (gameState.gamePhase !== 'finished' && gameState.currentRoundIndex < gameState.roundOrder.length) {
+      const roundNum = gameState.roundOrder[gameState.currentRoundIndex];
+      
+      if (roundNum === 1) {
+        await playSpecialRound(gameState, sessionId);
+      } else {
+        await playNormalRound(gameState, sessionId, roundNum);
+      }
+      
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+  }
+
+  async function playSpecialRound(gameState: GameState, sessionId: string): Promise<void> {
+    gameState.gamePhase = 'predicting';
+    const order = getPlayerOrder(gameState);
+    
+    for (let player of order) {
+      player.prediction = Math.floor(Math.random() * 2);
+      broadcastToSession(sessionId, {
+        type: 'predictionMade',
+        data: { playerId: player.id, prediction: player.prediction },
+        timestamp: Date.now()
+      });
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    
+    gameState.gamePhase = 'playing';
+    
+    // Determine winner
+    const reveal = order.map(p => ({player: p, card: p.hand[0]}));
+    reveal.sort((a, b) => compareCards(b.card, a.card));
+    const winner = reveal[0].player;
+    
+    // Score the special round
+    for (let player of gameState.players) {
+      const predicted = player.prediction;
+      const won = player === winner;
+      const gain = ((predicted === 1 && won) || (predicted === 0 && !won)) ? 10 : 0;
+      player.points += gain;
+    }
+    
+    gameState.currentRoundIndex++;
+    gameState.startingPlayerIndex = (gameState.startingPlayerIndex + 1) % gameState.players.length;
+    
+    broadcastToSession(sessionId, {
+      type: 'roundEnded',
+      data: gameState.players.map(p => ({ id: p.id, points: p.points, wins: p.wins, prediction: p.prediction })),
+      timestamp: Date.now()
+    });
+  }
+
+  async function playNormalRound(gameState: GameState, sessionId: string, roundNum: number): Promise<void> {
+    gameState.gamePhase = 'predicting';
+    
+    // AI predictions
+    for (let player of gameState.players) {
+      player.prediction = Math.floor(Math.random() * (roundNum + 1));
+      broadcastToSession(sessionId, {
+        type: 'predictionMade',
+        data: { playerId: player.id, prediction: player.prediction },
+        timestamp: Date.now()
+      });
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+    
+    gameState.gamePhase = 'playing';
+    
+    // Play tricks
+    for (let trickNum = 0; trickNum < roundNum; trickNum++) {
+      const order = getPlayerOrder(gameState);
+      gameState.currentTrick = [];
+      
+      for (let player of order) {
+        const card = player.hand.shift();
+        if (card) {
+          gameState.currentTrick.push({ player, card });
+          broadcastToSession(sessionId, {
+            type: 'cardPlayed',
+            data: { playerId: player.id, card },
+            timestamp: Date.now()
+          });
+          await new Promise(resolve => setTimeout(resolve, 800));
+        }
+      }
+      
+      // Determine trick winner
+      gameState.currentTrick.sort((a, b) => compareCards(b.card, a.card));
+      const winner = gameState.currentTrick[0].player;
+      winner.wins++;
+      
+      broadcastToSession(sessionId, {
+        type: 'trickWon',
+        data: { winner: winner.id, trick: gameState.currentTrick },
+        timestamp: Date.now()
+      });
+      
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    
+    // End round
+    calculateRoundScores(gameState);
+    gameState.currentRoundIndex++;
+    gameState.startingPlayerIndex = (gameState.startingPlayerIndex + 1) % gameState.players.length;
+    
+    broadcastToSession(sessionId, {
+      type: 'roundEnded',
+      data: gameState.players.map(p => ({ id: p.id, points: p.points, wins: p.wins, prediction: p.prediction })),
+      timestamp: Date.now()
+    });
+  }
+
+  return httpServer;
+}

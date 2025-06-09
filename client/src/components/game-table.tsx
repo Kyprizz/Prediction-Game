@@ -1,0 +1,133 @@
+import React from 'react';
+import type { GameState, Player } from '@shared/schema';
+import PlayerArea from './player-area';
+import { formatGamePhase } from '@/lib/game-logic';
+
+interface GameTableProps {
+  gameState: GameState | null;
+  currentPlayer: Player | null;
+  onPlayCard: (cardIndex: number) => void;
+}
+
+export default function GameTable({ gameState, currentPlayer, onPlayCard }: GameTableProps) {
+  if (!gameState) {
+    return (
+      <div className="bg-slate-800/80 backdrop-blur-sm rounded-2xl p-8 mb-8 border border-slate-700">
+        <div className="text-center">
+          <div className="text-6xl mb-4">🔮</div>
+          <h2 className="text-2xl font-bold text-yellow-500 mb-2">Prediction Card Game</h2>
+          <p className="text-gray-300">Click "Start Game" to begin your strategic journey!</p>
+        </div>
+      </div>
+    );
+  }
+
+  const currentRound = gameState.currentRoundIndex + 1;
+  const cardsThisRound = gameState.roundOrder[gameState.currentRoundIndex] || 0;
+
+  return (
+    <div>
+      {/* Round Information */}
+      <div className="bg-slate-800/80 backdrop-blur-sm rounded-2xl p-6 mb-6 border border-slate-700">
+        <div className="flex justify-between items-center">
+          <div className="flex items-center space-x-6">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-yellow-500">{currentRound}</div>
+              <div className="text-sm text-slate-300">Round</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-white">{cardsThisRound}</div>
+              <div className="text-sm text-slate-300">Cards Each</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-bold text-green-400">{formatGamePhase(gameState.gamePhase)}</div>
+              <div className="text-sm text-slate-300">Phase</div>
+            </div>
+          </div>
+          
+          {/* Round Progress */}
+          <div className="flex-1 max-w-md mx-8">
+            <div className="flex justify-between text-xs text-slate-400 mb-2">
+              <span>Round Progress</span>
+              <span>{currentRound}/14</span>
+            </div>
+            <div className="w-full bg-slate-700 rounded-full h-2">
+              <div 
+                className="bg-gradient-to-r from-yellow-500 to-yellow-400 h-2 rounded-full transition-all duration-500" 
+                style={{ width: `${(currentRound / 14) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Game Table Layout */}
+      <div className="relative">
+        
+        {/* Center Play Area */}
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10">
+          <div className="bg-slate-900/90 backdrop-blur-sm rounded-2xl p-8 border-2 border-yellow-500/30 min-w-96">
+            <div className="text-center mb-4">
+              <h3 className="text-lg font-bold text-yellow-500">
+                {gameState.gamePhase === 'playing' && gameState.currentTrick.length > 0 ? 'Current Trick' : 'Game Center'}
+              </h3>
+            </div>
+            
+            {/* Played Cards Display */}
+            {gameState.currentTrick.length > 0 && (
+              <div className="flex justify-center space-x-4 mb-6">
+                {gameState.currentTrick.map((play, index) => (
+                  <div key={index} className="relative transform hover:scale-105 transition-transform duration-200">
+                    <div className="w-16 h-24 bg-white rounded-lg shadow-lg border-2 border-slate-300 flex flex-col justify-between p-2">
+                      <div className="text-xs font-bold text-slate-800">{play.card.rank}</div>
+                      <div className={`text-2xl text-center ${
+                        play.card.suit === '♥' || play.card.suit === '♦' ? 'text-red-600' : 'text-slate-800'
+                      }`}>
+                        {play.card.suit}
+                      </div>
+                      <div className="text-xs font-bold text-slate-800 transform rotate-180">{play.card.rank}</div>
+                    </div>
+                    <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 text-xs text-white bg-slate-800 px-2 py-1 rounded">
+                      {play.player.name}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            
+            {/* Game Status */}
+            <div className="text-center">
+              <div className="text-lg text-white">
+                {gameState.gamePhase === 'waiting' ? 'Waiting for game to start...' :
+                 gameState.gamePhase === 'dealing' ? 'Dealing cards...' :
+                 gameState.gamePhase === 'predicting' ? 'Players making predictions...' :
+                 gameState.gamePhase === 'playing' ? 'Round in progress...' :
+                 gameState.gamePhase === 'scoring' ? 'Calculating scores...' :
+                 gameState.gamePhase === 'finished' ? `${gameState.winner?.name || 'Someone'} Wins!` :
+                 'Game active'
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Player Positions */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          {gameState.players.map((player, index) => (
+            <PlayerArea
+              key={player.id}
+              player={player}
+              position={index === 0 ? 'bottom' : index === 1 ? 'left' : 'right'}
+              isCurrentPlayer={currentPlayer?.id === player.id}
+              onPlayCard={onPlayCard}
+              gamePhase={gameState.gamePhase}
+            />
+          ))}
+        </div>
+
+        {/* Game Table Background */}
+        <div className="w-full h-96 bg-gradient-radial from-green-700 via-green-800 to-green-900 rounded-full border-8 border-yellow-600/30 shadow-2xl"></div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,184 @@
+import React, { useState, useEffect } from 'react';
+import { useWebSocket } from '@/lib/websocket';
+import type { GameState, Player, GameMessage } from '@shared/schema';
+import GameHeader from '@/components/game-header';
+import GameTable from '@/components/game-table';
+import GameControls from '@/components/game-controls';
+import GameLog from '@/components/game-log';
+import PredictionModal from '@/components/prediction-modal';
+import WinnerModal from '@/components/winner-modal';
+
+export default function Game() {
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null);
+  const [showPredictionModal, setShowPredictionModal] = useState(false);
+  const [showWinnerModal, setShowWinnerModal] = useState(false);
+  const [gameLog, setGameLog] = useState<string[]>([]);
+
+  const { socket, isConnected, sendMessage } = useWebSocket((message: GameMessage) => {
+    switch (message.type) {
+      case 'gameState':
+        setGameState(message.data);
+        break;
+      case 'gameStarted':
+        setGameState(message.data);
+        addLogMessage('🎮 Game Started!');
+        break;
+      case 'roundStarted':
+        addLogMessage(`🔄 Round ${message.data.round} started`);
+        break;
+      case 'predictionMade':
+        addLogMessage(`🎯 ${getPlayerName(message.data.playerId)} predicted ${message.data.prediction}`);
+        break;
+      case 'cardPlayed':
+        addLogMessage(`🃏 ${getPlayerName(message.data.playerId)} played ${message.data.card.rank}${message.data.card.suit}`);
+        break;
+      case 'trickWon':
+        addLogMessage(`🏆 ${getPlayerName(message.data.winner)} won the trick!`);
+        break;
+      case 'roundEnded':
+        addLogMessage('📊 Round ended - scores updated');
+        break;
+      case 'gameEnded':
+        setShowWinnerModal(true);
+        addLogMessage(`🎉 ${message.data.winner.name} wins the game!`);
+        break;
+      case 'playerJoined':
+        addLogMessage(`👋 Player joined`);
+        break;
+      case 'playerLeft':
+        addLogMessage(`👋 Player left`);
+        break;
+      case 'error':
+        addLogMessage(`❌ Error: ${message.data.message}`);
+        break;
+    }
+  });
+
+  useEffect(() => {
+    if (isConnected) {
+      // Join game as first player
+      sendMessage({
+        type: 'joinGame',
+        gameId: 'default',
+        playerId: 'player_0'
+      });
+      setCurrentPlayer({ id: 'player_0', name: 'You', hand: [], prediction: 0, wins: 0, points: 0, connected: true });
+      addLogMessage('🎮 Connected to game server');
+    }
+  }, [isConnected, sendMessage]);
+
+  const addLogMessage = (message: string) => {
+    const timestamp = new Date().toLocaleTimeString();
+    setGameLog(prev => [...prev, `[${timestamp}] ${message}`]);
+  };
+
+  const getPlayerName = (playerId: string): string => {
+    if (!gameState) return 'Unknown';
+    const player = gameState.players.find(p => p.id === playerId);
+    return player?.name || 'Unknown';
+  };
+
+  const handleStartGame = () => {
+    sendMessage({ type: 'startGame' });
+    addLogMessage('🚀 Starting new game...');
+  };
+
+  const handleAutoPlay = () => {
+    sendMessage({ type: 'autoPlay' });
+    addLogMessage('🤖 Auto-playing game...');
+  };
+
+  const handleMakePrediction = (prediction: number) => {
+    if (currentPlayer) {
+      sendMessage({
+        type: 'makePrediction',
+        playerId: currentPlayer.id,
+        prediction
+      });
+      setShowPredictionModal(false);
+    }
+  };
+
+  const handlePlayCard = (cardIndex: number) => {
+    if (currentPlayer) {
+      sendMessage({
+        type: 'playCard',
+        playerId: currentPlayer.id,
+        cardIndex
+      });
+    }
+  };
+
+  const handleNewGame = () => {
+    setGameState(null);
+    setShowWinnerModal(false);
+    setGameLog([]);
+    if (isConnected) {
+      sendMessage({
+        type: 'joinGame',
+        gameId: `game_${Date.now()}`,
+        playerId: 'player_0'
+      });
+    }
+  };
+
+  if (!isConnected) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-900 via-green-800 to-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-6xl mb-4">🔮</div>
+          <h1 className="text-3xl font-bold text-white mb-2">Connecting to Game...</h1>
+          <p className="text-green-200">Please wait while we establish connection</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-900 via-green-800 to-gray-900">
+      <GameHeader 
+        currentRound={gameState?.currentRoundIndex || 0}
+        totalRounds={gameState?.roundOrder.length || 14}
+        onNewGame={handleNewGame}
+      />
+      
+      <main className="max-w-7xl mx-auto px-6 pb-6">
+        <GameTable 
+          gameState={gameState}
+          currentPlayer={currentPlayer}
+          onPlayCard={handlePlayCard}
+        />
+        
+        <GameControls
+          gameState={gameState}
+          onStartGame={handleStartGame}
+          onAutoPlay={handleAutoPlay}
+          onMakePrediction={() => setShowPredictionModal(true)}
+        />
+        
+        <GameLog messages={gameLog} />
+      </main>
+
+      {showPredictionModal && gameState && (
+        <PredictionModal
+          isOpen={showPredictionModal}
+          onClose={() => setShowPredictionModal(false)}
+          onConfirm={handleMakePrediction}
+          maxPrediction={gameState.roundOrder[gameState.currentRoundIndex] || 1}
+          playerName={currentPlayer?.name || 'Player'}
+        />
+      )}
+
+      {showWinnerModal && gameState?.winner && (
+        <WinnerModal
+          isOpen={showWinnerModal}
+          onClose={() => setShowWinnerModal(false)}
+          winner={gameState.winner}
+          finalScores={gameState.players.sort((a, b) => b.points - a.points)}
+          onPlayAgain={handleNewGame}
+        />
+      )}
+    </div>
+  );
+}
