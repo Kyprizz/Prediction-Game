@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prediction Game Simulation</title>
+  <style>
+    body { font-family: sans-serif; padding: 1rem; }
+    pre { background: #f5f5f5; padding: 1rem; overflow: auto; }
+    button { padding: 0.5rem 1rem; font-size: 1rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+
+  <h1>🔮 Prediction Game Simulator</h1>
+  <button id="runGame">Run Simulation</button>
+  <pre id="output"></pre>
+
+  <script>
+    // Redirect console logs to the page
+    (function() {
+      const oldLog = console.log;
+      console.log = function(...args) {
+        oldLog(...args);
+        const out = document.getElementById('output');
+        out.textContent += args.join(' ') + '\\n';
+      };
+    })();
+
+    // Include the full JavaScript logic from Phase 1
+    const suits = ['♣', '♠', '♥', '♦'];
+    const suitStrength = { '♣': 1, '♠': 2, '♥': 3, '♦': 4 };
+    const ranks = [2,3,4,5,6,7,8,9,10,'J','Q','K','A'];
+    const rankStrength = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14 };
+    function shuffle(arr) { for (let i=arr.length-1; i>0; i--) { const j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]] = [arr[j],arr[i]]; } }
+    function createDeck() { const d=[]; for (let s of suits) for (let r of ranks) d.push({rank:r.toString(),suit:s}); shuffle(d); return d; }
+    function getCardStrength(c) { return rankStrength[c.rank]*10 + suitStrength[c.suit]; }
+    function compareCards(a,b) { return getCardStrength(a)-getCardStrength(b); }
+
+    class Player {
+      constructor(name) {
+        this.name = name; this.hand = []; this.prediction = 0;
+        this.wins = 0; this.points = 0;
+      }
+      resetForRound() {
+        this.hand=[]; this.prediction=0; this.wins=0;
+      }
+    }
+
+    class Game {
+      constructor(playerNames) {
+        this.players = playerNames.map(n => new Player(n));
+        this.roundOrder = [1,2,3,4,5,6,7,7,6,5,4,3,2,1];
+        this.currentRoundIndex = 0;
+        this.startingPlayerIndex = Math.floor(Math.random()*this.players.length);
+      }
+
+      nextStartingPlayer() {
+        this.startingPlayerIndex = (this.startingPlayerIndex + 1) % this.players.length;
+      }
+
+      dealCards(num) {
+        this.deck = createDeck();
+        for (let p of this.players) p.resetForRound();
+        for (let i = 0; i < num; i++) {
+          for (let p of this.players) p.hand.push(this.deck.pop());
+        }
+      }
+
+      async playRound() {
+        const roundNum = this.roundOrder[this.currentRoundIndex];
+        console.log(`\\n🔄 ROUND ${this.currentRoundIndex + 1} — (${roundNum} cards each)`);
+        this.dealCards(roundNum);
+
+        const order = this.getPlayerOrder();
+        if (roundNum === 1) {
+          this.showRound1Info(order);
+        } else {
+          this.promptPredictions(order, roundNum);
+        }
+
+        for (let i=0;i<roundNum;i++) {
+          console.log(`\\n▶️ Subround ${i+1}`);
+          const sub = [];
+          for (let p of order) {
+            const card = p.hand.shift();
+            console.log(`${p.name} plays ${card.rank}${card.suit}`);
+            sub.push({p,card});
+          }
+          sub.sort((a,b)=>compareCards(b.card,a.card));
+          const winner = sub[0].p;
+          winner.wins++;
+          console.log(`🏆 ${winner.name} wins this subround`);
+        }
+
+        for (let p of this.players) {
+          const correct = (p.wins === p.prediction);
+          const gained = correct ? 10 : p.wins;
+          p.points += gained;
+          console.log(`${p.name}: pred=${p.prediction}, wins=${p.wins}, +${gained}, total=${p.points}`);
+        }
+
+        this.currentRoundIndex++;
+        this.nextStartingPlayer();
+      }
+
+      getPlayerOrder() {
+        const ordered = [];
+        for (let i=0; i<this.players.length; i++) {
+          ordered.push(this.players[(this.startingPlayerIndex + i) % this.players.length]);
+        }
+        return ordered;
+      }
+
+      showRound1Info(order) {
+        console.log(`🔍 ROUND 1 (special)`);
+        for (let p of order) {
+          const others = order.filter(x=>x!==p).map(x=>`${x.name}:${x.hand[0].rank}${x.hand[0].suit}`);
+          console.log(`${p.name} sees others → ${others.join('  ')}`);
+          p.prediction = Math.floor(Math.random()*2);
+          console.log(`${p.name} predicts ${p.prediction}`);
+        }
+        const reveal = order.map(p=>({p,card:p.hand[0]}));
+        reveal.sort((a,b)=>compareCards(b.card,a.card));
+        const winner = reveal[0].p;
+        for (let p of this.players) {
+          const predicted = p.prediction;
+          const won = p === winner;
+          const gain = ((predicted===1&&won)||(predicted===0&&!won))?10:0;
+          p.points += gain;
+          console.log(`${p.name}: card=${p.hand[0].rank}${p.hand[0].suit}, ${won?'won':'lost'}, +${gain}, total=${p.points}`);
+        }
+        this.currentRoundIndex++;
+        this.nextStartingPlayer();
+      }
+
+      promptPredictions(order, max) {
+        for (let p of order) {
+          p.prediction = Math.floor(Math.random()*(max+1));
+          console.log(`${p.name} predicts ${p.prediction}`);
+        }
+      }
+
+      showScores() {
+        console.log(`\\n🏁 FINAL SCORES`);
+        this.players.sort((a,b)=>b.points-a.points).forEach(p => {
+          console.log(`${p.name}: ${p.points}`);
+        });
+      }
+
+      async playGame() {
+        while (this.currentRoundIndex < this.roundOrder.length) {
+          await this.playRound();
+        }
+        this.showScores();
+      }
+    }
+
+    // Button hook to run game
+    document.getElementById('runGame').addEventListener('click', () => {
+      document.getElementById('output').textContent = '';
+      const game = new Game(['Alice','Bob','Charlie']);
+      game.playGame();
+    });
+  </script>
+</body>
+</html>
