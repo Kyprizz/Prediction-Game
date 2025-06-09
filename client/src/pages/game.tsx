@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useWebSocket } from '@/lib/websocket';
 import type { GameState, Player, GameMessage } from '@shared/schema';
 import GameHeader from '@/components/game-header';
@@ -20,6 +20,7 @@ export default function Game() {
     setGameLog(prev => [...prev, `[${timestamp}] ${message}`]);
   }, []);
 
+  // Stable message handler that doesn't depend on state
   const handleMessage = useCallback((message: GameMessage) => {
     switch (message.type) {
       case 'gameState':
@@ -73,13 +74,7 @@ export default function Game() {
       setCurrentPlayer({ id: 'player_0', name: 'You', hand: [], prediction: 0, wins: 0, points: 0, connected: true });
       addLogMessage('🎮 Connected to game server');
     }
-  }, [isConnected, sendMessage]);
-
-  const getPlayerName = useCallback((playerId: string): string => {
-    if (!gameState) return 'Unknown';
-    const player = gameState.players.find(p => p.id === playerId);
-    return player?.name || 'Unknown';
-  }, [gameState]);
+  }, [isConnected, sendMessage, addLogMessage]);
 
   const handleStartGame = () => {
     sendMessage({ type: 'startGame' });
