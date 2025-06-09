@@ -1,4 +1,6 @@
-import { games, users, type User, type InsertUser, type Game, type InsertGame, type GameState, type Player } from "@shared/schema";
+import { users, games, type User, type InsertUser, type Game, type InsertGame } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -10,63 +12,55 @@ export interface IStorage {
   deleteGame(id: number): Promise<boolean>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private games: Map<number, Game>;
-  private currentUserId: number;
-  private currentGameId: number;
-
-  constructor() {
-    this.users = new Map();
-    this.games = new Map();
-    this.currentUserId = 1;
-    this.currentGameId = 1;
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentUserId++;
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   async createGame(insertGame: InsertGame): Promise<Game> {
-    const id = this.currentGameId++;
-    const game: Game = { 
-      ...insertGame, 
-      id,
+    const gameData = {
+      ...insertGame,
       createdAt: Date.now()
     };
-    this.games.set(id, game);
+    const [game] = await db
+      .insert(games)
+      .values(gameData)
+      .returning();
     return game;
   }
 
   async getGame(id: number): Promise<Game | undefined> {
-    return this.games.get(id);
+    const [game] = await db.select().from(games).where(eq(games.id, id));
+    return game || undefined;
   }
 
   async updateGame(id: number, updates: Partial<Game>): Promise<Game | undefined> {
-    const game = this.games.get(id);
-    if (!game) return undefined;
-    
-    const updatedGame = { ...game, ...updates };
-    this.games.set(id, updatedGame);
-    return updatedGame;
+    const [game] = await db
+      .update(games)
+      .set(updates)
+      .where(eq(games.id, id))
+      .returning();
+    return game || undefined;
   }
 
   async deleteGame(id: number): Promise<boolean> {
-    return this.games.delete(id);
+    const result = await db.delete(games).where(eq(games.id, id));
+    return result.rowCount > 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
