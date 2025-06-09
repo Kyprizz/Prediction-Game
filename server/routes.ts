@@ -144,29 +144,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
               });
             }
             
-            const session = activeSessions.get(sessionId)!;
-            session.clients.add(ws);
-            session.lastActivity = Date.now();
-            
-            // Mark player as connected
-            if (playerId) {
-              const player = session.gameState.players.find(p => p.id === playerId);
-              if (player) player.connected = true;
+            if (sessionId) {
+              const session = activeSessions.get(sessionId)!;
+              session.clients.add(ws);
+              session.lastActivity = Date.now();
+              
+              // Mark player as connected
+              if (playerId) {
+                const player = session.gameState.players.find(p => p.id === playerId);
+                if (player) player.connected = true;
+              }
+              
+              // Send current game state
+              ws.send(JSON.stringify({
+                type: 'gameState',
+                data: session.gameState,
+                timestamp: Date.now()
+              }));
+              
+              // Broadcast player joined
+              broadcastToSession(sessionId, {
+                type: 'playerJoined',
+                data: { playerId },
+                timestamp: Date.now()
+              });
             }
-            
-            // Send current game state
-            ws.send(JSON.stringify({
-              type: 'gameState',
-              data: session.gameState,
-              timestamp: Date.now()
-            }));
-            
-            // Broadcast player joined
-            broadcastToSession(sessionId, {
-              type: 'playerJoined',
-              data: { playerId },
-              timestamp: Date.now()
-            });
             break;
 
           case 'startGame':
@@ -356,6 +358,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function playSpecialRound(gameState: GameState, sessionId: string): Promise<void> {
+    // Deal cards for special round (1 card each)
+    dealCards(gameState, 1);
+    
     gameState.gamePhase = 'predicting';
     const order = getPlayerOrder(gameState);
     
@@ -371,8 +376,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     gameState.gamePhase = 'playing';
     
-    // Determine winner
-    const reveal = order.map(p => ({player: p, card: p.hand[0]}));
+    // Determine winner - check if players have cards first
+    const reveal = order.map(p => ({player: p, card: p.hand[0]})).filter(r => r.card);
+    if (reveal.length === 0) {
+      console.error('No cards found for special round');
+      return;
+    }
     reveal.sort((a, b) => compareCards(b.card, a.card));
     const winner = reveal[0].player;
     
@@ -395,6 +404,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function playNormalRound(gameState: GameState, sessionId: string, roundNum: number): Promise<void> {
+    // Deal cards for this round
+    dealCards(gameState, roundNum);
+    
     gameState.gamePhase = 'predicting';
     
     // AI predictions
