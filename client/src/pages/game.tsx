@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useWebSocket } from '@/lib/websocket';
 import type { GameState, Player, GameMessage } from '@shared/schema';
 import GameHeader from '@/components/game-header';
@@ -15,7 +15,12 @@ export default function Game() {
   const [showWinnerModal, setShowWinnerModal] = useState(false);
   const [gameLog, setGameLog] = useState<string[]>([]);
 
-  const { socket, isConnected, sendMessage } = useWebSocket((message: GameMessage) => {
+  const addLogMessage = useCallback((message: string) => {
+    const timestamp = new Date().toLocaleTimeString();
+    setGameLog(prev => [...prev, `[${timestamp}] ${message}`]);
+  }, []);
+
+  const handleMessage = useCallback((message: GameMessage) => {
     switch (message.type) {
       case 'gameState':
         setGameState(message.data);
@@ -28,13 +33,13 @@ export default function Game() {
         addLogMessage(`🔄 Round ${message.data.round} started`);
         break;
       case 'predictionMade':
-        addLogMessage(`🎯 ${getPlayerName(message.data.playerId)} predicted ${message.data.prediction}`);
+        addLogMessage(`🎯 Player predicted ${message.data.prediction}`);
         break;
       case 'cardPlayed':
-        addLogMessage(`🃏 ${getPlayerName(message.data.playerId)} played ${message.data.card.rank}${message.data.card.suit}`);
+        addLogMessage(`🃏 Player played ${message.data.card.rank}${message.data.card.suit}`);
         break;
       case 'trickWon':
-        addLogMessage(`🏆 ${getPlayerName(message.data.winner)} won the trick!`);
+        addLogMessage(`🏆 Player won the trick!`);
         break;
       case 'roundEnded':
         addLogMessage('📊 Round ended - scores updated');
@@ -53,7 +58,9 @@ export default function Game() {
         addLogMessage(`❌ Error: ${message.data.message}`);
         break;
     }
-  });
+  }, [addLogMessage]);
+
+  const { socket, isConnected, sendMessage } = useWebSocket(handleMessage);
 
   useEffect(() => {
     if (isConnected) {
@@ -68,16 +75,11 @@ export default function Game() {
     }
   }, [isConnected, sendMessage]);
 
-  const addLogMessage = (message: string) => {
-    const timestamp = new Date().toLocaleTimeString();
-    setGameLog(prev => [...prev, `[${timestamp}] ${message}`]);
-  };
-
-  const getPlayerName = (playerId: string): string => {
+  const getPlayerName = useCallback((playerId: string): string => {
     if (!gameState) return 'Unknown';
     const player = gameState.players.find(p => p.id === playerId);
     return player?.name || 'Unknown';
-  };
+  }, [gameState]);
 
   const handleStartGame = () => {
     sendMessage({ type: 'startGame' });

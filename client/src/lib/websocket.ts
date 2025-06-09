@@ -5,6 +5,12 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
+  const onMessageRef = useRef(onMessage);
+  
+  // Update the ref when the callback changes
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+  }, [onMessage]);
 
   const connect = () => {
     try {
@@ -22,7 +28,7 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
       socket.onmessage = (event) => {
         try {
           const message: GameMessage = JSON.parse(event.data);
-          onMessage(message);
+          onMessageRef.current(message);
         } catch (error) {
           console.error('Failed to parse WebSocket message:', error);
         }
