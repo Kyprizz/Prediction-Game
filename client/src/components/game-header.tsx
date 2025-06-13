@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 interface GameHeaderProps {
   currentRound: number;
@@ -8,6 +8,8 @@ interface GameHeaderProps {
 }
 
 export default function GameHeader({ currentRound, totalRounds, onNewGame, gameId }: GameHeaderProps) {
+  const [copied, setCopied] = useState(false);
+
   const handleNewGame = () => {
     // Generate new game ID and redirect to new game
     const newGameId = `game_${Date.now()}`;
@@ -17,10 +19,18 @@ export default function GameHeader({ currentRound, totalRounds, onNewGame, gameI
   const copyGameLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      // Simple feedback - could enhance with toast notification
-      console.log('Game link copied to clipboard');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000); // Reset after 2 seconds
     } catch (err) {
-      console.error('Failed to copy link');
+      // Fallback for browsers that don't support clipboard API
+      const textArea = document.createElement('textarea');
+      textArea.value = window.location.href;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -47,10 +57,14 @@ export default function GameHeader({ currentRound, totalRounds, onNewGame, gameI
           {gameId && (
             <button 
               onClick={copyGameLink}
-              className="bg-blue-700 hover:bg-blue-600 px-4 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg"
-              title="Copy game link to share with friends"
+              className={`px-4 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg ${
+                copied 
+                  ? 'bg-green-700 hover:bg-green-600' 
+                  : 'bg-blue-700 hover:bg-blue-600'
+              }`}
+              title={copied ? "Link copied!" : "Copy game link to share with friends"}
             >
-              Share Link
+              {copied ? '✓ Copied!' : 'Share Link'}
             </button>
           )}
           
