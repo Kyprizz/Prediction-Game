@@ -8,6 +8,7 @@ import GameLog from '@/components/game-log';
 import PredictionModal from '@/components/prediction-modal';
 import WinnerModal from '@/components/winner-modal';
 import AdminPanel from '@/components/admin-panel';
+import NameEntryModal from '@/components/name-entry-modal';
 
 export default function Game() {
   const [gameState, setGameState] = useState<GameState | null>(null);
@@ -15,6 +16,8 @@ export default function Game() {
   const [showPredictionModal, setShowPredictionModal] = useState(false);
   const [showWinnerModal, setShowWinnerModal] = useState(false);
   const [gameLog, setGameLog] = useState<string[]>([]);
+  const [showNameEntry, setShowNameEntry] = useState(true);
+  const [playerName, setPlayerName] = useState<string>('');
   const hasJoinedRef = useRef(false);
 
   const addLogMessage = (message: string) => {
@@ -77,8 +80,13 @@ export default function Game() {
 
   const { socket, isConnected, sendMessage } = useWebSocket(handleMessage);
 
+  const handleNameSubmit = (name: string) => {
+    setPlayerName(name);
+    setShowNameEntry(false);
+  };
+
   useEffect(() => {
-    if (isConnected && !hasJoinedRef.current) {
+    if (isConnected && !hasJoinedRef.current && playerName) {
       hasJoinedRef.current = true;
       
       // Extract game ID from URL or create new one
@@ -95,18 +103,19 @@ export default function Game() {
       sendMessage({
         type: 'joinGame',
         gameId: gameId,
-        playerId: playerId
+        playerId: playerId,
+        playerName: playerName
       });
       
-      setCurrentPlayer({ id: playerId, name: 'You', hand: [], prediction: 0, wins: 0, points: 0, connected: true });
-      addLogMessage(`🎮 Connected to game ${gameId}`);
+      setCurrentPlayer({ id: playerId, name: playerName, hand: [], prediction: 0, wins: 0, points: 0, connected: true });
+      addLogMessage(`Connected to game ${gameId} as ${playerName}`);
       
       // Update URL to include game ID
       if (!urlParams.get('game')) {
         window.history.replaceState({}, '', `?game=${gameId}`);
       }
     }
-  }, [isConnected]);
+  }, [isConnected, playerName]);
 
   const handleStartGame = () => {
     sendMessage({ type: 'startGame' });
@@ -208,7 +217,12 @@ export default function Game() {
         />
       )}
 
+      <NameEntryModal
+        isOpen={showNameEntry}
+        onConfirm={handleNameSubmit}
+      />
 
+      <AdminPanel gameState={gameState} onSendMessage={sendMessage} />
     </div>
   );
 }

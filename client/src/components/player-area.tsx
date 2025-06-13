@@ -50,7 +50,9 @@ export default function PlayerArea({ player, position, isCurrentPlayer, onPlayCa
       {/* Player Stats */}
       <div className="grid grid-cols-3 gap-4 mb-4 text-center">
         <div>
-          <div className="text-lg font-bold text-white">{player.prediction || '-'}</div>
+          <div className="text-lg font-bold text-white">
+            {player.prediction !== undefined ? player.prediction : '-'}
+          </div>
           <div className="text-xs text-slate-400">Predicted</div>
         </div>
         <div>
