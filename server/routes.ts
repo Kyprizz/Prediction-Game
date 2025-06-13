@@ -289,6 +289,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   } else {
                     // Notify whose turn it is to predict next
                     const nextPlayer = session.gameState.players[session.gameState.currentPlayerIndex];
+                    
+                    // Broadcast updated game state with new current player index
+                    broadcastToSession(sessionId, {
+                      type: 'gameState',
+                      data: session.gameState,
+                      timestamp: Date.now()
+                    });
+                    
                     broadcastToSession(sessionId, {
                       type: 'playerTurnToPredict',
                       data: { 
