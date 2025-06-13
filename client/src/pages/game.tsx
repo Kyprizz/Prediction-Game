@@ -7,6 +7,7 @@ import GameControls from '@/components/game-controls';
 import GameLog from '@/components/game-log';
 import PredictionModal from '@/components/prediction-modal';
 import WinnerModal from '@/components/winner-modal';
+import AdminPanel from '@/components/admin-panel';
 
 export default function Game() {
   const [gameState, setGameState] = useState<GameState | null>(null);
@@ -191,6 +192,11 @@ export default function Game() {
           onPlayAgain={handleNewGame}
         />
       )}
+
+      <AdminPanel 
+        gameState={gameState}
+        onSendMessage={(message) => sendMessage(message)}
+      />
     </div>
   );
 }

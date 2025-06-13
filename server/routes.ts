@@ -248,6 +248,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             break;
+
+          case 'nextRound':
+            if (sessionId) {
+              const session = activeSessions.get(sessionId);
+              if (session && session.gameState.gamePhase !== 'finished') {
+                endRound(session.gameState);
+                if (session.gameState.currentRoundIndex < session.gameState.roundOrder.length - 1) {
+                  session.gameState.currentRoundIndex++;
+                  startNewRound(session.gameState);
+                } else {
+                  endGame(session.gameState);
+                }
+                broadcastToSession(sessionId, {
+                  type: 'gameState',
+                  data: session.gameState,
+                  timestamp: Date.now()
+                });
+              }
+            }
+            break;
         }
       } catch (error) {
         console.error('WebSocket message error:', error);
@@ -292,6 +312,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     dealCards(gameState, roundNum);
     gameState.gamePhase = 'predicting';
     gameState.currentTrick = [];
+    
+    // Reset predictions and wins for new round
+    gameState.players.forEach(player => {
+      player.prediction = 0;
+      player.wins = 0;
+    });
+    
+    broadcastToSession(gameState.id, {
+      type: 'roundStarted',
+      data: { round: gameState.currentRoundIndex + 1, cards: roundNum },
+      timestamp: Date.now()
+    });
   }
 
   function processTrick(gameState: GameState): void {
@@ -509,6 +541,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Determine trick winner
+      if (gameState.currentTrick.length === 0) {
+        return;
+      }
       gameState.currentTrick.sort((a, b) => compareCards(b.card, a.card));
       const winner = gameState.currentTrick[0].player;
       winner.wins++;
