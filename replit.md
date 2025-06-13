@@ -96,7 +96,23 @@ This is a real-time multiplayer card game application called "Prediction" built 
 
 Preferred communication style: Simple, everyday language.
 
+## Testing Features
+
+### Admin Panel
+- **Location**: Bottom-right corner of game interface (expandable with + button)
+- **Manual Testing Controls**: Complete control over all players for thorough testing
+- **Player Actions**: Make predictions and play cards for any player
+- **Game Control**: Start games, force round advancement, view game state
+- **Round Information**: Current round, card count, game phase, special round indicators
+
+### Special Round Features
+- **Rounds 1 & 14**: Players see others' cards but not their own during prediction phase
+- **Visual Indicators**: Purple "Special Round" badges on player areas
+- **Turn-based Predictions**: Players make predictions in order with live updates
+
 ## Changelog
 
-Changelog:
-- June 13, 2025. Initial setup
+- June 13, 2025: Initial setup with multiplayer prediction card game
+- June 13, 2025: Added special round mechanics for rounds 1 and 14
+- June 13, 2025: Implemented admin panel for comprehensive manual testing
+- June 13, 2025: Fixed card visibility logic and layout improvements
