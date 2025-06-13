@@ -80,13 +80,27 @@ export default function Game() {
   useEffect(() => {
     if (isConnected && !hasJoinedRef.current) {
       hasJoinedRef.current = true;
+      
+      // Extract game ID from URL or create new one
+      const urlParams = new URLSearchParams(window.location.search);
+      const gameId = urlParams.get('game') || `game_${Date.now()}`;
+      
+      // Generate unique player ID
+      const playerId = `player_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      
       sendMessage({
         type: 'joinGame',
-        gameId: 'default',
-        playerId: 'player_0'
+        gameId: gameId,
+        playerId: playerId
       });
-      setCurrentPlayer({ id: 'player_0', name: 'You', hand: [], prediction: 0, wins: 0, points: 0, connected: true });
-      addLogMessage('🎮 Connected to game server');
+      
+      setCurrentPlayer({ id: playerId, name: 'You', hand: [], prediction: 0, wins: 0, points: 0, connected: true });
+      addLogMessage(`🎮 Connected to game ${gameId}`);
+      
+      // Update URL to include game ID
+      if (!urlParams.get('game')) {
+        window.history.replaceState({}, '', `?game=${gameId}`);
+      }
     }
   }, [isConnected]);
 
@@ -193,10 +207,7 @@ export default function Game() {
         />
       )}
 
-      <AdminPanel 
-        gameState={gameState}
-        onSendMessage={(message) => sendMessage(message)}
-      />
+
     </div>
   );
 }

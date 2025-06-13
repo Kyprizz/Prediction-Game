@@ -136,8 +136,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             playerId = message.playerId;
             
             if (!activeSessions.has(gameId)) {
-              // Create new game session
-              const gameState = createGameState(gameId, ['Alice', 'Bob', 'Charlie']);
+              // Create new game session with empty players
+              const gameState = createGameState(gameId, []);
               activeSessions.set(gameId, {
                 gameState,
                 clients: new Set(),
@@ -150,10 +150,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
               session.clients.add(ws);
               session.lastActivity = Date.now();
               
-              // Mark player as connected
+              // Add or reconnect player
               if (playerId) {
-                const player = session.gameState.players.find(p => p.id === playerId);
-                if (player) player.connected = true;
+                let player = session.gameState.players.find(p => p.id === playerId);
+                if (!player && session.gameState.players.length < 4) {
+                  // Add new player
+                  const playerName = `Player ${session.gameState.players.length + 1}`;
+                  player = {
+                    id: playerId,
+                    name: playerName,
+                    hand: [],
+                    prediction: 0,
+                    wins: 0,
+                    points: 0,
+                    connected: true
+                  };
+                  session.gameState.players.push(player);
+                  
+                  broadcastToSession(sessionId, {
+                    type: 'playerJoined',
+                    data: { player: player },
+                    timestamp: Date.now()
+                  });
+                } else if (player) {
+                  // Reconnect existing player
+                  player.connected = true;
+                }
               }
               
               // Send current game state
@@ -175,7 +197,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           case 'startGame':
             if (sessionId) {
               const session = activeSessions.get(sessionId);
-              if (session) {
+              if (session && session.gameState.players.length >= 2) {
                 session.gameState.gamePhase = 'dealing';
                 startNewRound(session.gameState);
                 broadcastToSession(sessionId, {
@@ -183,6 +205,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   data: session.gameState,
                   timestamp: Date.now()
                 });
+              } else if (session && session.gameState.players.length < 2) {
+                ws.send(JSON.stringify({
+                  type: 'error',
+                  data: { message: 'Need at least 2 players to start the game' },
+                  timestamp: Date.now()
+                }));
               }
             }
             break;

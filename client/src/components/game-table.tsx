@@ -73,32 +73,48 @@ export default function GameTable({ gameState, currentPlayer, onPlayCard }: Game
               </h3>
             </div>
             
-            {/* Played Cards Display */}
+            {/* Played Cards Display - Circular Layout */}
             {gameState.currentTrick.length > 0 && (
-              <div className="flex justify-center space-x-4 mb-6">
-                {gameState.currentTrick.map((play, index) => (
-                  <div key={index} className="relative transform hover:scale-105 transition-transform duration-200">
-                    <div className="w-16 h-24 bg-white rounded-lg shadow-lg border-2 border-slate-300 flex flex-col justify-between p-2">
-                      <div className="text-xs font-bold text-slate-800">{play.card.rank}</div>
-                      <div className={`text-2xl text-center ${
-                        play.card.suit === '♥' || play.card.suit === '♦' ? 'text-red-600' : 'text-slate-800'
-                      }`}>
-                        {play.card.suit}
+              <div className="relative w-48 h-48 mx-auto mb-6">
+                {gameState.currentTrick.map((play, index) => {
+                  const angle = (index * 360) / Math.max(gameState.currentTrick.length, 3);
+                  const x = Math.cos((angle - 90) * Math.PI / 180) * 60;
+                  const y = Math.sin((angle - 90) * Math.PI / 180) * 60;
+                  
+                  return (
+                    <div 
+                      key={index} 
+                      className="absolute transform -translate-x-1/2 -translate-y-1/2"
+                      style={{ 
+                        left: '50%', 
+                        top: '50%', 
+                        transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` 
+                      }}
+                    >
+                      <div className="relative">
+                        <div className="w-16 h-24 bg-white rounded-lg shadow-lg border-2 border-slate-300 flex flex-col justify-between p-2">
+                          <div className="text-xs font-bold text-slate-800">{play.card.rank}</div>
+                          <div className={`text-xl text-center ${
+                            play.card.suit === '♥' || play.card.suit === '♦' ? 'text-red-600' : 'text-slate-800'
+                          }`}>
+                            {play.card.suit}
+                          </div>
+                          <div className="text-xs font-bold text-slate-800 transform rotate-180">{play.card.rank}</div>
+                        </div>
+                        <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 text-xs text-white bg-slate-800 px-2 py-1 rounded whitespace-nowrap">
+                          {play.player.name}
+                        </div>
                       </div>
-                      <div className="text-xs font-bold text-slate-800 transform rotate-180">{play.card.rank}</div>
                     </div>
-                    <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 text-xs text-white bg-slate-800 px-2 py-1 rounded">
-                      {play.player.name}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
             
             {/* Game Status */}
             <div className="text-center">
-              <div className="text-lg text-white">
-                {gameState.gamePhase === 'waiting' ? 'Waiting for game to start...' :
+              <div className="text-lg text-white mb-2">
+                {gameState.gamePhase === 'waiting' ? 'Waiting for players...' :
                  gameState.gamePhase === 'dealing' ? 'Dealing cards...' :
                  gameState.gamePhase === 'predicting' ? 'Players making predictions...' :
                  gameState.gamePhase === 'playing' ? 'Round in progress...' :
@@ -107,6 +123,32 @@ export default function GameTable({ gameState, currentPlayer, onPlayCard }: Game
                  'Game active'
                 }
               </div>
+              
+              {gameState.gamePhase === 'waiting' && (
+                <div className="space-y-3">
+                  <div className="text-sm text-slate-300">
+                    Players connected: {gameState.players.filter(p => p.connected).length}/4
+                  </div>
+                  
+                  {gameState.players.length < 2 && (
+                    <div className="bg-blue-900/50 rounded-lg p-3 text-sm">
+                      <div className="text-blue-200 mb-2">Share this game:</div>
+                      <div className="bg-slate-800 rounded px-3 py-2 text-xs font-mono text-blue-300 break-all">
+                        {window.location.href}
+                      </div>
+                      <div className="text-xs text-slate-400 mt-1">
+                        Send this link to friends to join the game
+                      </div>
+                    </div>
+                  )}
+                  
+                  {gameState.players.length >= 2 && (
+                    <div className="text-green-400 text-sm">
+                      Ready to start! ({gameState.players.length} players)
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
