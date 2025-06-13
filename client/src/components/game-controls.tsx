@@ -15,10 +15,13 @@ export default function GameControls({ gameState, onStartGame, onMakePrediction 
   
   const isHost = gameState && gameState.hostId === currentPlayerId;
   const canStartGame = isHost && gameState && gameState.gamePhase === 'waiting' && gameState.players.length >= 2;
-  const canMakePrediction = gameState?.gamePhase === 'predicting';
+  const isMyTurnToPredict = gameState?.gamePhase === 'predicting' && 
+    gameState.players[gameState.currentPlayerIndex]?.id === currentPlayerId;
   const needMorePlayers = gameState && gameState.gamePhase === 'waiting' && gameState.players.length < 2;
   const isCurrentPlayerTurn = gameState && gameState.gamePhase === 'playing' && 
     gameState.players[gameState.currentPlayerIndex]?.id === currentPlayerId;
+  
+  const currentTurnPlayer = gameState?.players[gameState?.currentPlayerIndex || 0];
 
   return (
     <div className="mt-8 bg-slate-800/80 backdrop-blur-sm rounded-2xl p-6 border border-slate-700">
@@ -38,14 +41,14 @@ export default function GameControls({ gameState, onStartGame, onMakePrediction 
           
           <button 
             onClick={onMakePrediction}
-            disabled={!canMakePrediction}
+            disabled={!isMyTurnToPredict}
             className={`font-bold px-6 py-3 rounded-lg transition-all duration-200 shadow-lg ${
-              canMakePrediction 
+              isMyTurnToPredict 
                 ? 'bg-green-600 hover:bg-green-700 text-white' 
                 : 'bg-gray-600 text-gray-400 cursor-not-allowed'
             }`}
           >
-            Make Prediction
+            {isMyTurnToPredict ? 'Make Your Prediction' : 'Wait Your Turn'}
           </button>
           
           {needMorePlayers && isHost && (

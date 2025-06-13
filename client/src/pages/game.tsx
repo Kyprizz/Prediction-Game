@@ -67,6 +67,13 @@ export default function Game() {
       case 'predictionMade':
         addLogMessage(`🎯 ${message.data.playerName || 'Player'} predicted ${message.data.prediction}`);
         break;
+      case 'playerTurnToPredict':
+        addLogMessage(`🎯 ${message.data.playerName}'s turn to predict`);
+        break;
+      case 'allPredictionsMade':
+        addLogMessage(`✅ All predictions made - let's play!`);
+        setGameState(message.data);
+        break;
       case 'cardPlayed':
         addLogMessage(`🃏 ${message.data.playerName || 'Player'} played ${message.data.card.rank}${message.data.card.suit}`);
         break;
@@ -244,11 +251,10 @@ export default function Game() {
 
       <TrickDisplay
         trick={currentTrick}
-        winner={trickWinner}
+        winner={trickWinner || undefined}
         isVisible={showTrickDisplay}
       />
 
-      <AdminPanel gameState={gameState} onSendMessage={sendMessage} />
     </div>
   );
 }

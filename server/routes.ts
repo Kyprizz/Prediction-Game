@@ -251,15 +251,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (sessionId && playerId) {
               const session = activeSessions.get(sessionId);
               if (session && session.gameState.gamePhase === 'predicting') {
-                const player = session.gameState.players.find(p => p.id === playerId);
-                if (player) {
-                  player.prediction = message.prediction;
+                const currentPlayerIndex = session.gameState.currentPlayerIndex;
+                const currentPlayer = session.gameState.players[currentPlayerIndex];
+                
+                // Only allow the current player to make a prediction
+                if (currentPlayer && currentPlayer.id === playerId) {
+                  currentPlayer.prediction = message.prediction;
                   
                   broadcastToSession(sessionId, {
                     type: 'predictionMade',
-                    data: { playerId, playerName: player.name, prediction: message.prediction },
+                    data: { playerId, playerName: currentPlayer.name, prediction: message.prediction },
                     timestamp: Date.now()
                   });
+                  
+                  // Move to next player for prediction
+                  session.gameState.currentPlayerIndex = (session.gameState.currentPlayerIndex + 1) % session.gameState.players.length;
                   
                   // Check if all predictions are made
                   const allPredicted = session.gameState.players.every(p => p.prediction >= 0);
@@ -269,11 +275,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     session.gameState.currentPlayerIndex = session.gameState.startingPlayerIndex;
                     
                     broadcastToSession(sessionId, {
-                      type: 'gameState',
+                      type: 'allPredictionsMade',
                       data: session.gameState,
                       timestamp: Date.now()
                     });
+                  } else {
+                    // Notify whose turn it is to predict next
+                    const nextPlayer = session.gameState.players[session.gameState.currentPlayerIndex];
+                    broadcastToSession(sessionId, {
+                      type: 'playerTurnToPredict',
+                      data: { 
+                        playerId: nextPlayer.id, 
+                        playerName: nextPlayer.name,
+                        gameState: session.gameState 
+                      },
+                      timestamp: Date.now()
+                    });
                   }
+                } else {
+                  // Send error to player who tried to predict out of turn
+                  ws.send(JSON.stringify({
+                    type: 'error',
+                    data: { message: "It's not your turn to predict" },
+                    timestamp: Date.now()
+                  }));
                 }
               }
             }
@@ -422,6 +447,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     broadcastToSession(gameState.id, {
       type: 'roundStarted',
       data: { round: gameState.currentRoundIndex + 1, cards: roundNum },
+      timestamp: Date.now()
+    });
+    
+    // Send message about whose turn it is to predict first
+    const firstPlayer = gameState.players[gameState.currentPlayerIndex];
+    broadcastToSession(gameState.id, {
+      type: 'playerTurnToPredict',
+      data: { 
+        playerId: firstPlayer.id, 
+        playerName: firstPlayer.name,
+        gameState: gameState 
+      },
       timestamp: Date.now()
     });
   }
