@@ -4,14 +4,13 @@ import type { GameState } from '@shared/schema';
 interface GameControlsProps {
   gameState: GameState | null;
   onStartGame: () => void;
-  onAutoPlay: () => void;
   onMakePrediction: () => void;
 }
 
-export default function GameControls({ gameState, onStartGame, onAutoPlay, onMakePrediction }: GameControlsProps) {
-  const canStartGame = !gameState || gameState.gamePhase === 'waiting' || gameState.gamePhase === 'finished';
+export default function GameControls({ gameState, onStartGame, onMakePrediction }: GameControlsProps) {
+  const canStartGame = gameState && gameState.gamePhase === 'waiting' && gameState.players.length >= 2;
   const canMakePrediction = gameState?.gamePhase === 'predicting';
-  const canAutoPlay = gameState && gameState.gamePhase !== 'finished';
+  const needMorePlayers = gameState && gameState.gamePhase === 'waiting' && gameState.players.length < 2;
 
   return (
     <div className="mt-8 bg-slate-800/80 backdrop-blur-sm rounded-2xl p-6 border border-slate-700">
@@ -41,17 +40,11 @@ export default function GameControls({ gameState, onStartGame, onAutoPlay, onMak
             Make Prediction
           </button>
           
-          <button 
-            onClick={onAutoPlay}
-            disabled={!canAutoPlay}
-            className={`font-bold px-6 py-3 rounded-lg transition-all duration-200 shadow-lg ${
-              canAutoPlay 
-                ? 'bg-slate-700 hover:bg-slate-600 text-white' 
-                : 'bg-gray-600 text-gray-400 cursor-not-allowed'
-            }`}
-          >
-            Auto Play
-          </button>
+          {needMorePlayers && (
+            <div className="bg-orange-900/50 text-orange-200 px-4 py-2 rounded-lg text-sm">
+              Need at least 2 players to start
+            </div>
+          )}
         </div>
         
         <div className="flex items-center space-x-6">

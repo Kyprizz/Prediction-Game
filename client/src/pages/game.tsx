@@ -109,10 +109,7 @@ export default function Game() {
     addLogMessage('🚀 Starting new game...');
   };
 
-  const handleAutoPlay = () => {
-    sendMessage({ type: 'autoPlay' });
-    addLogMessage('🤖 Auto-playing game...');
-  };
+
 
   const handleMakePrediction = (prediction: number) => {
     if (currentPlayer) {
@@ -180,7 +177,6 @@ export default function Game() {
         <GameControls
           gameState={gameState}
           onStartGame={handleStartGame}
-          onAutoPlay={handleAutoPlay}
           onMakePrediction={() => setShowPredictionModal(true)}
         />
         
