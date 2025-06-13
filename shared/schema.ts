@@ -59,7 +59,7 @@ export interface GameState {
   currentPlayerIndex: number;
   deck: Card[];
   currentTrick: { player: Player; card: Card }[];
-  gamePhase: 'waiting' | 'dealing' | 'predicting' | 'playing' | 'scoring' | 'finished';
+  gamePhase: 'waiting' | 'dealing' | 'predicting' | 'playing' | 'scoring' | 'finished' | 'transitioning';
   winner?: Player;
   hostId?: string;
 }

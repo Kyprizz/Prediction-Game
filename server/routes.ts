@@ -578,6 +578,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   function endRound(gameState: GameState): void {
+    // Prevent multiple simultaneous calls to endRound
+    if (gameState.gamePhase === 'finished' || gameState.gamePhase === 'transitioning') {
+      console.log('endRound called but game is already transitioning or finished');
+      return;
+    }
+    
+    gameState.gamePhase = 'transitioning';
     calculateRoundScores(gameState);
     const previousRound = gameState.currentRoundIndex + 1;
     gameState.currentRoundIndex++;
