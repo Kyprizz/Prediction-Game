@@ -136,6 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const gameId = message.gameId || 'default';
             sessionId = gameId;
             playerId = message.playerId;
+            const playerName = message.playerName || `Player ${Date.now()}`;
             
             if (!activeSessions.has(gameId)) {
               // Create new game session with empty players
@@ -159,8 +160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 
                 let player = session.gameState.players.find(p => p.id === playerId);
                 if (!player && session.gameState.players.length < 4) {
-                  // Add new player
-                  const playerName = `Player ${session.gameState.players.length + 1}`;
+                  // Add new player with custom name
                   player = {
                     id: playerId,
                     name: playerName,
@@ -177,7 +177,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     session.gameState.hostId = playerId;
                   }
                   
-                  console.log(`Added new player: ${playerName} (${playerId})`);
+                  console.log(`Added new player: ${player.name} (${playerId})`);
                   console.log(`Total players now: ${session.gameState.players.length}`);
                   
                   broadcastToSession(sessionId, {
