@@ -570,9 +570,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (gameState.players.every(p => p.hand.length === 0)) {
         setTimeout(() => endRound(gameState), 2000);
       } else {
-        // Set winner as next starting player and continue to next trick
-        const winnerIndex = gameState.players.findIndex(p => p.id === winner.id);
-        gameState.currentPlayerIndex = winnerIndex;
+        // Reset to starting player for next trick (same player starts every trick in a round)
+        gameState.currentPlayerIndex = gameState.startingPlayerIndex;
         gameState.gamePhase = 'playing';
         
         broadcastToSession(gameState.id, {
