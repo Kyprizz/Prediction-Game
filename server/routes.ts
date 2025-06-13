@@ -71,9 +71,11 @@ function createGameState(gameId: string, playerNames: string[]): GameState {
 
 function dealCards(gameState: GameState, numCards: number): void {
   gameState.deck = createDeck();
+  shuffle(gameState.deck);
+  
   gameState.players.forEach(player => {
     player.hand = [];
-    player.prediction = 0;
+    player.prediction = -1; // Reset to -1 to indicate no prediction made yet
     player.wins = 0;
   });
 
@@ -503,10 +505,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     gameState.currentTrick = [];
     gameState.currentPlayerIndex = gameState.startingPlayerIndex;
     
-    // Reset predictions and wins for new round
-    gameState.players.forEach(player => {
-      player.prediction = -1; // Use -1 to indicate no prediction made yet
-      player.wins = 0;
+    // Broadcast updated game state with new cards
+    broadcastToSession(gameState.id, {
+      type: 'gameState',
+      data: gameState,
+      timestamp: Date.now()
     });
     
     broadcastToSession(gameState.id, {
