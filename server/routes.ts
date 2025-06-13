@@ -279,8 +279,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   // Check if all predictions are made
                   const allPredicted = session.gameState.players.every(p => p.prediction >= 0);
                   if (allPredicted) {
-                    const currentRound = session.gameState.roundOrder[session.gameState.currentRoundIndex];
-                    const isSpecialRound = currentRound === 1 || currentRound === 14;
+                    const currentRoundIndex = session.gameState.currentRoundIndex;
+                    const isSpecialRound = currentRoundIndex === 0 || currentRoundIndex === 13;
+                    console.log(`Round ${currentRoundIndex + 1}: isSpecialRound = ${isSpecialRound}`);
                     
                     if (isSpecialRound) {
                       // Special rounds: reveal all cards immediately
@@ -491,6 +492,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   function startNewRound(gameState: GameState): void {
     const roundNum = gameState.roundOrder[gameState.currentRoundIndex];
+    console.log(`Starting round ${gameState.currentRoundIndex + 1} with ${roundNum} cards each`);
+    
     dealCards(gameState, roundNum);
     gameState.gamePhase = 'predicting';
     gameState.currentTrick = [];
