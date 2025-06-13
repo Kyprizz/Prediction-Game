@@ -36,7 +36,7 @@ export default function Welcome() {
             <div>
               <h3 className="text-yellow-500 font-semibold mb-2">🎮 Multiplayer</h3>
               <ul className="text-slate-300 space-y-1 text-sm">
-                <li>• 2-4 players per game</li>
+                <li>• 2-7 players per game</li>
                 <li>• Turn-based gameplay</li>
                 <li>• Real-time updates</li>
                 <li>• Share link with friends</li>
@@ -53,7 +53,7 @@ export default function Welcome() {
         </button>
         
         <p className="text-slate-400 mt-6 text-sm">
-          Create a game and share the link with up to 3 friends to start playing!
+          Create a game and share the link with up to 6 friends to start playing!
         </p>
       </div>
     </div>

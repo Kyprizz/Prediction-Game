@@ -159,7 +159,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 console.log(`Current players in session:`, session.gameState.players.map(p => p.id));
                 
                 let player = session.gameState.players.find(p => p.id === playerId);
-                if (!player && session.gameState.players.length < 4) {
+                if (!player && session.gameState.players.length < 7) {
                   // Add new player with custom name
                   player = {
                     id: playerId,

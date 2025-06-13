@@ -37,9 +37,12 @@ export function formatGamePhase(phase: string): string {
 export function getPlayerColors(): string[] {
   return [
     'bg-blue-500',
+    'bg-red-500',
     'bg-green-500', 
     'bg-purple-500',
-    'bg-yellow-500'
+    'bg-yellow-500',
+    'bg-orange-500',
+    'bg-pink-500'
   ];
 }
 

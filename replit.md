@@ -37,6 +37,7 @@ This is a real-time multiplayer card game application called "Prediction" built 
 - **Scoring System**: Points awarded for correct predictions with bonuses
 
 ### Real-time Communication
+- **Player Support**: 2-7 players per game session with custom names
 - **WebSocket Events**: Bidirectional communication for game state updates
 - **Event Types**: Game start, round progression, predictions, card plays, scoring
 - **Connection Management**: Automatic reconnection with connection status tracking
