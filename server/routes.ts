@@ -72,6 +72,7 @@ function createGameState(gameId: string, playerNames: string[]): GameState {
 function dealCards(gameState: GameState, numCards: number): void {
   gameState.deck = createDeck();
   shuffle(gameState.deck);
+  console.log(`Dealing ${numCards} cards to ${gameState.players.length} players`);
   
   gameState.players.forEach(player => {
     player.hand = [];
@@ -82,9 +83,15 @@ function dealCards(gameState: GameState, numCards: number): void {
   for (let i = 0; i < numCards; i++) {
     for (let player of gameState.players) {
       const card = gameState.deck.pop();
-      if (card) player.hand.push(card);
+      if (card) {
+        player.hand.push(card);
+      } else {
+        console.log(`ERROR: No card available when dealing to ${player.name}`);
+      }
     }
   }
+  
+  console.log(`Cards dealt successfully. Deck remaining: ${gameState.deck.length}`);
 }
 
 function getPlayerOrder(gameState: GameState): Player[] {
@@ -399,7 +406,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       
                       // Check if round is complete
                       const allHandsEmpty = session.gameState.players.every(p => p.hand.length === 0);
+                      console.log(`After trick in round ${session.gameState.currentRoundIndex + 1}: allHandsEmpty = ${allHandsEmpty}`);
                       if (allHandsEmpty) {
+                        console.log(`Round ${session.gameState.currentRoundIndex + 1} complete - calling endRound`);
                         setTimeout(() => endRound(session.gameState), 2000);
                       }
                     }
@@ -493,11 +502,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   function startNewRound(gameState: GameState): void {
     const roundNum = gameState.roundOrder[gameState.currentRoundIndex];
     console.log(`Starting round ${gameState.currentRoundIndex + 1} with ${roundNum} cards each`);
+    console.log(`Players before dealing: ${gameState.players.map(p => `${p.name}: ${p.hand.length} cards`).join(', ')}`);
     
     dealCards(gameState, roundNum);
     gameState.gamePhase = 'predicting';
     gameState.currentTrick = [];
     gameState.currentPlayerIndex = gameState.startingPlayerIndex;
+    
+    console.log(`Players after dealing: ${gameState.players.map(p => `${p.name}: ${p.hand.length} cards`).join(', ')}`);
+    console.log(`Game phase set to: ${gameState.gamePhase}`);
     
     // Broadcast updated game state with new cards
     broadcastToSession(gameState.id, {
