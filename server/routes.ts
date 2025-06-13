@@ -432,18 +432,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const winner = gameState.currentTrick[0].player;
     winner.wins++;
     
+    // Show all cards played in this trick with player names
     broadcastToSession(gameState.id, {
-      type: 'trickWon',
-      data: { winner: winner.id, trick: gameState.currentTrick },
+      type: 'cardsRevealed',
+      data: { 
+        trick: gameState.currentTrick.map(entry => ({
+          player: entry.player,
+          card: entry.card,
+          playerName: entry.player.name
+        })),
+        winner: winner,
+        winnerName: winner.name
+      },
       timestamp: Date.now()
     });
     
-    gameState.currentTrick = [];
-    
-    // Check if round is complete
-    if (gameState.players.every(p => p.hand.length === 0)) {
-      endRound(gameState);
-    }
+    // Wait a moment for players to see the cards, then announce winner
+    setTimeout(() => {
+      broadcastToSession(gameState.id, {
+        type: 'trickWon',
+        data: { 
+          winner: winner.id, 
+          winnerName: winner.name,
+          trick: gameState.currentTrick 
+        },
+        timestamp: Date.now()
+      });
+      
+      gameState.currentTrick = [];
+      
+      // Check if round is complete
+      if (gameState.players.every(p => p.hand.length === 0)) {
+        setTimeout(() => endRound(gameState), 2000);
+      } else {
+        // Set winner as next starting player and continue to next trick
+        const winnerIndex = gameState.players.findIndex(p => p.id === winner.id);
+        gameState.currentPlayerIndex = winnerIndex;
+        gameState.gamePhase = 'playing';
+        
+        broadcastToSession(gameState.id, {
+          type: 'gameState',
+          data: gameState,
+          timestamp: Date.now()
+        });
+      }
+    }, 3000); // 3 second delay to show cards
   }
 
   function endRound(gameState: GameState): void {

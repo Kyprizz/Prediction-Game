@@ -9,6 +9,7 @@ import PredictionModal from '@/components/prediction-modal';
 import WinnerModal from '@/components/winner-modal';
 import AdminPanel from '@/components/admin-panel';
 import NameEntryModal from '@/components/name-entry-modal';
+import TrickDisplay from '@/components/trick-display';
 
 export default function Game() {
   const [gameState, setGameState] = useState<GameState | null>(null);
@@ -18,6 +19,9 @@ export default function Game() {
   const [gameLog, setGameLog] = useState<string[]>([]);
   const [showNameEntry, setShowNameEntry] = useState(true);
   const [playerName, setPlayerName] = useState<string>('');
+  const [showTrickDisplay, setShowTrickDisplay] = useState(false);
+  const [currentTrick, setCurrentTrick] = useState<any[]>([]);
+  const [trickWinner, setTrickWinner] = useState<Player | null>(null);
   const hasJoinedRef = useRef(false);
 
   const addLogMessage = (message: string) => {
@@ -45,7 +49,17 @@ export default function Game() {
         addLogMessage(`🎯 ${message.data.playerName}'s turn to predict (seeing others' cards)`);
         break;
       case 'cardsRevealed':
-        addLogMessage(`🃏 All cards revealed!`);
+        if (message.data.trick) {
+          setCurrentTrick(message.data.trick);
+          setTrickWinner(message.data.winner);
+          setShowTrickDisplay(true);
+          const cardsPlayed = message.data.trick.map((entry: any) => 
+            `${entry.playerName}: ${entry.card.rank}${entry.card.suit}`
+          ).join(' | ');
+          addLogMessage(`🃏 Cards played: ${cardsPlayed}`);
+        } else {
+          addLogMessage(`🃏 All cards revealed!`);
+        }
         break;
       case 'specialRoundWinner':
         addLogMessage(`🏆 ${message.data.winner} wins the special round!`);
@@ -54,10 +68,16 @@ export default function Game() {
         addLogMessage(`🎯 ${message.data.playerName || 'Player'} predicted ${message.data.prediction}`);
         break;
       case 'cardPlayed':
-        addLogMessage(`🃏 Player played ${message.data.card.rank}${message.data.card.suit}`);
+        addLogMessage(`🃏 ${message.data.playerName || 'Player'} played ${message.data.card.rank}${message.data.card.suit}`);
         break;
       case 'trickWon':
-        addLogMessage(`🏆 Player won the trick!`);
+        addLogMessage(`🏆 ${message.data.winnerName || 'Player'} wins the trick!`);
+        // Hide trick display after winner announcement
+        setTimeout(() => {
+          setShowTrickDisplay(false);
+          setCurrentTrick([]);
+          setTrickWinner(null);
+        }, 2000);
         break;
       case 'roundEnded':
         addLogMessage('📊 Round ended - scores updated');
@@ -220,6 +240,12 @@ export default function Game() {
       <NameEntryModal
         isOpen={showNameEntry}
         onConfirm={handleNameSubmit}
+      />
+
+      <TrickDisplay
+        trick={currentTrick}
+        winner={trickWinner}
+        isVisible={showTrickDisplay}
       />
 
       <AdminPanel gameState={gameState} onSendMessage={sendMessage} />
