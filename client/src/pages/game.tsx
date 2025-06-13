@@ -169,6 +169,7 @@ export default function Game() {
         currentRound={gameState?.currentRoundIndex || 0}
         totalRounds={gameState?.roundOrder.length || 14}
         onNewGame={handleNewGame}
+        gameId={new URLSearchParams(window.location.search).get('game') || undefined}
       />
       
       <main className="max-w-7xl mx-auto px-6 pb-6">

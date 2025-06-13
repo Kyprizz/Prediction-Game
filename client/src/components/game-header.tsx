@@ -4,9 +4,26 @@ interface GameHeaderProps {
   currentRound: number;
   totalRounds: number;
   onNewGame: () => void;
+  gameId?: string;
 }
 
-export default function GameHeader({ currentRound, totalRounds, onNewGame }: GameHeaderProps) {
+export default function GameHeader({ currentRound, totalRounds, onNewGame, gameId }: GameHeaderProps) {
+  const handleNewGame = () => {
+    // Generate new game ID and redirect to new game
+    const newGameId = `game_${Date.now()}`;
+    window.location.href = `?game=${newGameId}`;
+  };
+
+  const copyGameLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      // Simple feedback - could enhance with toast notification
+      console.log('Game link copied to clipboard');
+    } catch (err) {
+      console.error('Failed to copy link');
+    }
+  };
+
   return (
     <header className="relative z-10 p-6">
       <div className="max-w-7xl mx-auto flex justify-between items-center">
@@ -26,14 +43,22 @@ export default function GameHeader({ currentRound, totalRounds, onNewGame }: Gam
               Round {currentRound + 1}/{totalRounds}
             </div>
           </div>
+          
+          {gameId && (
+            <button 
+              onClick={copyGameLink}
+              className="bg-blue-700 hover:bg-blue-600 px-4 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg"
+              title="Copy game link to share with friends"
+            >
+              Share Link
+            </button>
+          )}
+          
           <button 
-            onClick={onNewGame}
+            onClick={handleNewGame}
             className="bg-red-700 hover:bg-red-600 px-6 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg"
           >
             New Game
-          </button>
-          <button className="bg-slate-700 hover:bg-slate-600 px-4 py-3 rounded-lg transition-all duration-200">
-            Rules
           </button>
         </div>
       </div>
