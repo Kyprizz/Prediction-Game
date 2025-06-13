@@ -131,13 +131,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         switch (message.type) {
           case 'joinGame':
-            sessionId = message.gameId || 'default';
+            const gameId = message.gameId || 'default';
+            sessionId = gameId;
             playerId = message.playerId;
             
-            if (sessionId && !activeSessions.has(sessionId)) {
+            if (!activeSessions.has(gameId)) {
               // Create new game session
-              const gameState = createGameState(sessionId, ['Alice', 'Bob', 'Charlie']);
-              activeSessions.set(sessionId, {
+              const gameState = createGameState(gameId, ['Alice', 'Bob', 'Charlie']);
+              activeSessions.set(gameId, {
                 gameState,
                 clients: new Set(),
                 lastActivity: Date.now()
