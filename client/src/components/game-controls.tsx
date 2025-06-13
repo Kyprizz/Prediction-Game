@@ -63,6 +63,18 @@ export default function GameControls({ gameState, onStartGame, onMakePrediction 
             </div>
           )}
           
+          {gameState?.gamePhase === 'predicting' && currentTurnPlayer && (
+            <div className={`px-4 py-2 rounded-lg text-sm font-bold ${
+              isMyTurnToPredict 
+                ? 'bg-green-900/50 text-green-200' 
+                : 'bg-blue-900/50 text-blue-200'
+            }`}>
+              {isMyTurnToPredict 
+                ? "Your turn to predict!" 
+                : `${currentTurnPlayer.name}'s turn to predict`}
+            </div>
+          )}
+          
           {isCurrentPlayerTurn && (
             <div className="bg-green-900/50 text-green-200 px-4 py-2 rounded-lg text-sm font-bold">
               Your turn to play a card!
