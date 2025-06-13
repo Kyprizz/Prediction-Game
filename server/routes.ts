@@ -310,6 +310,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                         },
                         timestamp: Date.now()
                       });
+                      
+                      // End special round after 3 seconds
+                      setTimeout(() => {
+                        endRound(session.gameState);
+                      }, 3000);
                     } else {
                       // Normal rounds: start card playing phase
                       session.gameState.gamePhase = 'playing';
