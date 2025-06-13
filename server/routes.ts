@@ -152,6 +152,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               
               // Add or reconnect player
               if (playerId) {
+                console.log(`Player ${playerId} attempting to join session ${sessionId}`);
+                console.log(`Current players in session:`, session.gameState.players.map(p => p.id));
+                
                 let player = session.gameState.players.find(p => p.id === playerId);
                 if (!player && session.gameState.players.length < 4) {
                   // Add new player
@@ -167,6 +170,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   };
                   session.gameState.players.push(player);
                   
+                  console.log(`Added new player: ${playerName} (${playerId})`);
+                  console.log(`Total players now: ${session.gameState.players.length}`);
+                  
                   broadcastToSession(sessionId, {
                     type: 'playerJoined',
                     data: { player: player },
@@ -175,6 +181,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 } else if (player) {
                   // Reconnect existing player
                   player.connected = true;
+                  console.log(`Reconnected existing player: ${player.name} (${playerId})`);
+                } else {
+                  console.log(`Cannot add player - session full or other issue`);
                 }
               }
               
@@ -185,10 +194,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 timestamp: Date.now()
               }));
               
-              // Broadcast player joined
+              // Broadcast updated game state to all clients
               broadcastToSession(sessionId, {
-                type: 'playerJoined',
-                data: { playerId },
+                type: 'gameState',
+                data: session.gameState,
                 timestamp: Date.now()
               });
             }
