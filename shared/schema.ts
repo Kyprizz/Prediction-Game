@@ -63,7 +63,7 @@ export interface GameState {
 }
 
 export interface GameMessage {
-  type: 'gameState' | 'playerJoined' | 'playerLeft' | 'gameStarted' | 'roundStarted' | 'cardPlayed' | 'trickWon' | 'roundEnded' | 'gameEnded' | 'predictionMade' | 'error';
+  type: 'gameState' | 'playerJoined' | 'playerLeft' | 'gameStarted' | 'roundStarted' | 'cardPlayed' | 'trickWon' | 'roundEnded' | 'gameEnded' | 'predictionMade' | 'error' | 'specialRoundStarted' | 'playerTurnToPredictSpecial' | 'cardsRevealed' | 'specialRoundWinner';
   data: any;
   playerId?: string;
   timestamp: number;

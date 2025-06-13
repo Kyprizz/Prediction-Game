@@ -6,13 +6,18 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
   const onMessageRef = useRef(onMessage);
+  const connectingRef = useRef(false);
   
   // Update the ref when the callback changes
-  useEffect(() => {
-    onMessageRef.current = onMessage;
-  }, [onMessage]);
+  onMessageRef.current = onMessage;
 
   const connect = () => {
+    if (connectingRef.current || socketRef.current?.readyState === WebSocket.CONNECTING) {
+      return;
+    }
+    
+    connectingRef.current = true;
+    
     try {
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const wsUrl = `${protocol}//${window.location.host}/ws`;
@@ -23,6 +28,7 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
         console.log('WebSocket connected');
         setIsConnected(true);
         socketRef.current = socket;
+        connectingRef.current = false;
       };
       
       socket.onmessage = (event) => {
@@ -38,6 +44,7 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
         console.log('WebSocket disconnected');
         setIsConnected(false);
         socketRef.current = null;
+        connectingRef.current = false;
         
         // Attempt to reconnect after 3 seconds
         reconnectTimeoutRef.current = setTimeout(() => {
@@ -47,10 +54,12 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
       
       socket.onerror = (error) => {
         console.error('WebSocket error:', error);
+        connectingRef.current = false;
       };
       
     } catch (error) {
       console.error('Failed to create WebSocket connection:', error);
+      connectingRef.current = false;
       // Retry connection
       reconnectTimeoutRef.current = setTimeout(() => {
         connect();

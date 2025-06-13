@@ -347,7 +347,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     while (gameState.gamePhase !== 'finished' && gameState.currentRoundIndex < gameState.roundOrder.length) {
       const roundNum = gameState.roundOrder[gameState.currentRoundIndex];
       
-      if (roundNum === 1) {
+      // Special rounds are 1st and 14th (indices 0 and 13)
+      if (gameState.currentRoundIndex === 0 || gameState.currentRoundIndex === 13) {
         await playSpecialRound(gameState, sessionId);
       } else {
         await playNormalRound(gameState, sessionId, roundNum);
@@ -364,24 +365,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     gameState.gamePhase = 'predicting';
     const order = getPlayerOrder(gameState);
     
-    for (let player of order) {
-      player.prediction = Math.floor(Math.random() * 2);
+    // Broadcast special round info showing other players' cards to each player
+    broadcastToSession(sessionId, {
+      type: 'specialRoundStarted',
+      data: { 
+        roundIndex: gameState.currentRoundIndex,
+        playerCards: gameState.players.map(p => ({ playerId: p.id, card: p.hand[0] }))
+      },
+      timestamp: Date.now()
+    });
+    
+    // Each player makes prediction in turn order, seeing others' cards
+    for (let i = 0; i < order.length; i++) {
+      const currentPlayer = order[i];
+      
+      // Show this player what cards others have (but not their own)
+      const otherPlayersCards = gameState.players
+        .filter(p => p.id !== currentPlayer.id)
+        .map(p => ({ playerId: p.id, name: p.name, card: p.hand[0] }));
+      
       broadcastToSession(sessionId, {
-        type: 'predictionMade',
-        data: { playerId: player.id, prediction: player.prediction },
+        type: 'playerTurnToPredictSpecial',
+        data: { 
+          currentPlayerId: currentPlayer.id,
+          otherCards: otherPlayersCards,
+          playerName: currentPlayer.name
+        },
         timestamp: Date.now()
       });
-      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // AI makes prediction based on seeing other cards (0 or 1 only)
+      currentPlayer.prediction = Math.floor(Math.random() * 2);
+      
+      // Broadcast this player's prediction
+      broadcastToSession(sessionId, {
+        type: 'predictionMade',
+        data: { 
+          playerId: currentPlayer.id, 
+          prediction: currentPlayer.prediction,
+          playerName: currentPlayer.name
+        },
+        timestamp: Date.now()
+      });
+      
+      await new Promise(resolve => setTimeout(resolve, 1500));
     }
     
     gameState.gamePhase = 'playing';
     
-    // Determine winner - check if players have cards first
+    // Reveal all cards and determine winner
     const reveal = order.map(p => ({player: p, card: p.hand[0]})).filter(r => r.card);
     if (reveal.length === 0) {
       console.error('No cards found for special round');
       return;
     }
+    
+    // Broadcast card reveal
+    broadcastToSession(sessionId, {
+      type: 'cardsRevealed',
+      data: { 
+        cards: reveal.map(r => ({ playerId: r.player.id, card: r.card, playerName: r.player.name }))
+      },
+      timestamp: Date.now()
+    });
+    
     reveal.sort((a, b) => compareCards(b.card, a.card));
     const winner = reveal[0].player;
     
@@ -393,8 +440,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       player.points += gain;
     }
     
+    // Broadcast winner and scoring
+    broadcastToSession(sessionId, {
+      type: 'specialRoundWinner',
+      data: { 
+        winner: winner.name,
+        winnerId: winner.id,
+        winningCard: winner.hand[0],
+        scoring: gameState.players.map(p => ({
+          id: p.id,
+          name: p.name,
+          prediction: p.prediction,
+          won: p === winner,
+          points: p.points
+        }))
+      },
+      timestamp: Date.now()
+    });
+    
     gameState.currentRoundIndex++;
     gameState.startingPlayerIndex = (gameState.startingPlayerIndex + 1) % gameState.players.length;
+    
+    await new Promise(resolve => setTimeout(resolve, 2000));
     
     broadcastToSession(sessionId, {
       type: 'roundEnded',

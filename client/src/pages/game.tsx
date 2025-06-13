@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useWebSocket } from '@/lib/websocket';
 import type { GameState, Player, GameMessage } from '@shared/schema';
 import GameHeader from '@/components/game-header';
@@ -14,14 +14,15 @@ export default function Game() {
   const [showPredictionModal, setShowPredictionModal] = useState(false);
   const [showWinnerModal, setShowWinnerModal] = useState(false);
   const [gameLog, setGameLog] = useState<string[]>([]);
+  const hasJoinedRef = useRef(false);
 
-  const addLogMessage = useCallback((message: string) => {
+  const addLogMessage = (message: string) => {
     const timestamp = new Date().toLocaleTimeString();
     setGameLog(prev => [...prev, `[${timestamp}] ${message}`]);
-  }, []);
+  };
 
-  // Stable message handler that doesn't depend on state
-  const handleMessage = useCallback((message: GameMessage) => {
+  // Stable message handler
+  const handleMessage = (message: GameMessage) => {
     switch (message.type) {
       case 'gameState':
         setGameState(message.data);
@@ -33,8 +34,20 @@ export default function Game() {
       case 'roundStarted':
         addLogMessage(`🔄 Round ${message.data.round} started`);
         break;
+      case 'specialRoundStarted':
+        addLogMessage(`🔮 Special Round ${message.data.roundIndex + 1} - Players can see others' cards!`);
+        break;
+      case 'playerTurnToPredictSpecial':
+        addLogMessage(`🎯 ${message.data.playerName}'s turn to predict (seeing others' cards)`);
+        break;
+      case 'cardsRevealed':
+        addLogMessage(`🃏 All cards revealed!`);
+        break;
+      case 'specialRoundWinner':
+        addLogMessage(`🏆 ${message.data.winner} wins the special round!`);
+        break;
       case 'predictionMade':
-        addLogMessage(`🎯 Player predicted ${message.data.prediction}`);
+        addLogMessage(`🎯 ${message.data.playerName || 'Player'} predicted ${message.data.prediction}`);
         break;
       case 'cardPlayed':
         addLogMessage(`🃏 Player played ${message.data.card.rank}${message.data.card.suit}`);
@@ -59,13 +72,13 @@ export default function Game() {
         addLogMessage(`❌ Error: ${message.data.message}`);
         break;
     }
-  }, [addLogMessage]);
+  };
 
   const { socket, isConnected, sendMessage } = useWebSocket(handleMessage);
 
   useEffect(() => {
-    if (isConnected) {
-      // Join game as first player
+    if (isConnected && !hasJoinedRef.current) {
+      hasJoinedRef.current = true;
       sendMessage({
         type: 'joinGame',
         gameId: 'default',
@@ -74,7 +87,7 @@ export default function Game() {
       setCurrentPlayer({ id: 'player_0', name: 'You', hand: [], prediction: 0, wins: 0, points: 0, connected: true });
       addLogMessage('🎮 Connected to game server');
     }
-  }, [isConnected, sendMessage, addLogMessage]);
+  }, [isConnected]);
 
   const handleStartGame = () => {
     sendMessage({ type: 'startGame' });
@@ -111,12 +124,14 @@ export default function Game() {
     setGameState(null);
     setShowWinnerModal(false);
     setGameLog([]);
+    hasJoinedRef.current = false;
     if (isConnected) {
       sendMessage({
         type: 'joinGame',
         gameId: `game_${Date.now()}`,
         playerId: 'player_0'
       });
+      hasJoinedRef.current = true;
     }
   };
 
