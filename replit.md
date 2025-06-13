@@ -1,0 +1,102 @@
+# Prediction Card Game - Replit Configuration
+
+## Overview
+
+This is a real-time multiplayer card game application called "Prediction" built with a full-stack TypeScript architecture. Players make predictions about how many tricks they'll win in each round, then play cards to try to achieve their predictions. The game features multiple rounds with varying hand sizes and includes special rounds where players can see each other's cards.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite for fast development and optimized production builds
+- **Styling**: Tailwind CSS with shadcn/ui component library
+- **State Management**: React hooks with local state management
+- **Real-time Communication**: WebSocket connection for live game updates
+- **Routing**: Wouter for lightweight client-side routing
+- **Data Fetching**: TanStack Query for server state management
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js server
+- **Language**: TypeScript with ES modules
+- **Real-time**: WebSocket server for game communication
+- **Session Management**: In-memory game sessions with automatic cleanup
+- **API Design**: RESTful endpoints with WebSocket event handling
+
+### Database Architecture
+- **ORM**: Drizzle ORM with PostgreSQL dialect
+- **Database**: PostgreSQL (configured for Neon serverless)
+- **Schema**: User management and game state persistence
+- **Migrations**: Drizzle Kit for schema management
+
+## Key Components
+
+### Game Logic
+- **Card System**: Standard 52-card deck with suit strength ordering (♣ < ♠ < ♥ < ♦)
+- **Round Structure**: Variable rounds with 1-13 cards per player
+- **Special Rounds**: Players can see opponents' cards during prediction phase
+- **Scoring System**: Points awarded for correct predictions with bonuses
+
+### Real-time Communication
+- **WebSocket Events**: Bidirectional communication for game state updates
+- **Event Types**: Game start, round progression, predictions, card plays, scoring
+- **Connection Management**: Automatic reconnection with connection status tracking
+- **Session Cleanup**: Inactive sessions automatically removed
+
+### UI Components
+- **Game Table**: Visual representation of the playing field
+- **Player Areas**: Individual player status and card management
+- **Modals**: Prediction input and winner announcement
+- **Game Log**: Real-time event history with timestamps
+- **Responsive Design**: Mobile-first approach with desktop enhancements
+
+## Data Flow
+
+1. **Game Initialization**: Players join via WebSocket connection
+2. **State Synchronization**: Server broadcasts game state to all connected clients
+3. **Player Actions**: Predictions and card plays sent to server via WebSocket
+4. **State Updates**: Server processes actions and broadcasts updated state
+5. **Persistence**: Critical game data stored in PostgreSQL database
+6. **Session Management**: Active games maintained in server memory
+
+## External Dependencies
+
+### Production Dependencies
+- **UI Framework**: React ecosystem (@radix-ui components, React Query)
+- **Database**: Drizzle ORM with Neon PostgreSQL driver
+- **WebSockets**: Native WebSocket API with custom reconnection logic
+- **Styling**: Tailwind CSS with class variance authority for component variants
+- **Utilities**: Date manipulation (date-fns), class merging (clsx)
+
+### Development Dependencies
+- **Build Tools**: Vite with React plugin and TypeScript support
+- **Code Quality**: TypeScript strict mode configuration
+- **Development Server**: Express with Vite middleware in development
+- **Asset Handling**: Vite asset optimization and hot module replacement
+
+## Deployment Strategy
+
+### Build Process
+- **Client Build**: Vite builds React application to `dist/public`
+- **Server Build**: esbuild bundles Express server to `dist/index.js`
+- **Asset Optimization**: Vite handles code splitting and asset optimization
+
+### Environment Configuration
+- **Development**: Hot reloading with Vite dev server
+- **Production**: Compiled assets served by Express static middleware
+- **Database**: Environment variable configuration for database connection
+- **Scaling**: Replit autoscale deployment target for automatic scaling
+
+### Replit Integration
+- **Modules**: Node.js 20, web server, and PostgreSQL 16
+- **Port Configuration**: Server runs on port 5000, exposed on port 80
+- **Workflows**: Automated development server startup
+- **Database**: PostgreSQL provisioned via Replit modules
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## Changelog
+
+Changelog:
+- June 13, 2025. Initial setup

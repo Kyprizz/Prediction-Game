@@ -62,11 +62,11 @@ export default function GameTable({ gameState, currentPlayer, onPlayCard }: Game
       </div>
 
       {/* Game Table Layout */}
-      <div className="relative">
+      <div className="flex flex-col space-y-8">
         
         {/* Center Play Area */}
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10">
-          <div className="bg-slate-900/90 backdrop-blur-sm rounded-2xl p-8 border-2 border-yellow-500/30 min-w-96">
+        <div className="flex justify-center">
+          <div className="bg-slate-900/90 backdrop-blur-sm rounded-2xl p-6 border-2 border-yellow-500/30 min-w-96 max-w-2xl">
             <div className="text-center mb-4">
               <h3 className="text-lg font-bold text-yellow-500">
                 {gameState.gamePhase === 'playing' && gameState.currentTrick.length > 0 ? 'Current Trick' : 'Game Center'}
@@ -112,7 +112,7 @@ export default function GameTable({ gameState, currentPlayer, onPlayCard }: Game
         </div>
 
         {/* Player Positions */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {gameState.players.map((player, index) => (
             <PlayerArea
               key={player.id}
@@ -121,12 +121,10 @@ export default function GameTable({ gameState, currentPlayer, onPlayCard }: Game
               isCurrentPlayer={currentPlayer?.id === player.id}
               onPlayCard={onPlayCard}
               gamePhase={gameState.gamePhase}
+              gameState={gameState}
             />
           ))}
         </div>
-
-        {/* Game Table Background */}
-        <div className="w-full h-96 bg-gradient-radial from-green-700 via-green-800 to-green-900 rounded-full border-8 border-yellow-600/30 shadow-2xl"></div>
       </div>
     </div>
   );
