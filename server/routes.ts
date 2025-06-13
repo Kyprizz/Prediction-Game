@@ -61,9 +61,11 @@ function createGameState(gameId: string, playerNames: string[]): GameState {
     roundOrder: [1,2,3,4,5,6,7,7,6,5,4,3,2,1],
     currentRoundIndex: 0,
     startingPlayerIndex: 0,
+    currentPlayerIndex: 0,
     deck: [],
     currentTrick: [],
-    gamePhase: 'waiting'
+    gamePhase: 'waiting',
+    hostId: undefined
   };
 }
 
@@ -170,6 +172,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   };
                   session.gameState.players.push(player);
                   
+                  // Mark first player as host
+                  if (session.gameState.players.length === 1) {
+                    session.gameState.hostId = playerId;
+                  }
+                  
                   console.log(`Added new player: ${playerName} (${playerId})`);
                   console.log(`Total players now: ${session.gameState.players.length}`);
                   
@@ -204,22 +211,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
             break;
 
           case 'startGame':
-            if (sessionId) {
+            if (sessionId && playerId) {
               const session = activeSessions.get(sessionId);
-              if (session && session.gameState.players.length >= 2) {
-                session.gameState.gamePhase = 'dealing';
-                startNewRound(session.gameState);
-                broadcastToSession(sessionId, {
-                  type: 'gameStarted',
-                  data: session.gameState,
-                  timestamp: Date.now()
-                });
-              } else if (session && session.gameState.players.length < 2) {
-                ws.send(JSON.stringify({
-                  type: 'error',
-                  data: { message: 'Need at least 2 players to start the game' },
-                  timestamp: Date.now()
-                }));
+              if (session) {
+                // Only host can start the game
+                if (session.gameState.hostId !== playerId) {
+                  ws.send(JSON.stringify({
+                    type: 'error',
+                    data: { message: 'Only the host can start the game' },
+                    timestamp: Date.now()
+                  }));
+                  break;
+                }
+                
+                if (session.gameState.players.length >= 2) {
+                  session.gameState.gamePhase = 'dealing';
+                  // Set random starting player for first round
+                  session.gameState.startingPlayerIndex = Math.floor(Math.random() * session.gameState.players.length);
+                  session.gameState.currentPlayerIndex = session.gameState.startingPlayerIndex;
+                  
+                  startNewRound(session.gameState);
+                  broadcastToSession(sessionId, {
+                    type: 'gameStarted',
+                    data: session.gameState,
+                    timestamp: Date.now()
+                  });
+                } else {
+                  ws.send(JSON.stringify({
+                    type: 'error',
+                    data: { message: 'Need at least 2 players to start the game' },
+                    timestamp: Date.now()
+                  }));
+                }
               }
             }
             break;
@@ -227,20 +250,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
           case 'makePrediction':
             if (sessionId && playerId) {
               const session = activeSessions.get(sessionId);
-              if (session) {
+              if (session && session.gameState.gamePhase === 'predicting') {
                 const player = session.gameState.players.find(p => p.id === playerId);
                 if (player) {
                   player.prediction = message.prediction;
+                  
                   broadcastToSession(sessionId, {
                     type: 'predictionMade',
-                    data: { playerId, prediction: message.prediction },
+                    data: { playerId, playerName: player.name, prediction: message.prediction },
                     timestamp: Date.now()
                   });
                   
                   // Check if all predictions are made
-                  const allPredicted = session.gameState.players.every(p => p.prediction !== undefined);
+                  const allPredicted = session.gameState.players.every(p => p.prediction !== undefined && p.prediction >= 0);
                   if (allPredicted) {
                     session.gameState.gamePhase = 'playing';
+                    // Reset current player to starting player for card playing
+                    session.gameState.currentPlayerIndex = session.gameState.startingPlayerIndex;
+                    
                     broadcastToSession(sessionId, {
                       type: 'gameState',
                       data: session.gameState,
@@ -255,23 +282,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
           case 'playCard':
             if (sessionId && playerId) {
               const session = activeSessions.get(sessionId);
-              if (session) {
-                const player = session.gameState.players.find(p => p.id === playerId);
-                if (player && message.cardIndex !== undefined) {
-                  const card = player.hand.splice(message.cardIndex, 1)[0];
-                  if (card) {
-                    session.gameState.currentTrick.push({ player, card });
+              if (session && session.gameState.gamePhase === 'playing') {
+                const currentPlayerIndex = session.gameState.currentPlayerIndex;
+                const currentPlayer = session.gameState.players[currentPlayerIndex];
+                
+                // Only allow the current player to play a card
+                if (currentPlayer && currentPlayer.id === playerId) {
+                  const cardIndex = message.cardIndex;
+                  if (cardIndex >= 0 && cardIndex < currentPlayer.hand.length) {
+                    const card = currentPlayer.hand.splice(cardIndex, 1)[0];
+                    session.gameState.currentTrick.push({ player: currentPlayer, card });
+                    
+                    // Move to next player
+                    session.gameState.currentPlayerIndex = (session.gameState.currentPlayerIndex + 1) % session.gameState.players.length;
+                    
                     broadcastToSession(sessionId, {
                       type: 'cardPlayed',
-                      data: { playerId, card },
+                      data: { playerId, playerName: currentPlayer.name, card },
                       timestamp: Date.now()
                     });
                     
-                    // Check if trick is complete
+                    // Process trick if all players have played
                     if (session.gameState.currentTrick.length === session.gameState.players.length) {
                       processTrick(session.gameState);
+                      
+                      // Check if round is complete
+                      const allHandsEmpty = session.gameState.players.every(p => p.hand.length === 0);
+                      if (allHandsEmpty) {
+                        endRound(session.gameState);
+                        
+                        if (session.gameState.currentRoundIndex < session.gameState.roundOrder.length - 1) {
+                          session.gameState.currentRoundIndex++;
+                          // Rotate starting player clockwise for new round
+                          session.gameState.startingPlayerIndex = (session.gameState.startingPlayerIndex + 1) % session.gameState.players.length;
+                          startNewRound(session.gameState);
+                        } else {
+                          endGame(session.gameState);
+                        }
+                      }
                     }
+                    
+                    broadcastToSession(sessionId, {
+                      type: 'gameState',
+                      data: session.gameState,
+                      timestamp: Date.now()
+                    });
                   }
+                } else {
+                  ws.send(JSON.stringify({
+                    type: 'error',
+                    data: { message: 'Not your turn to play a card' },
+                    timestamp: Date.now()
+                  }));
                 }
               }
             }

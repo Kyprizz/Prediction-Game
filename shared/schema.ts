@@ -56,10 +56,12 @@ export interface GameState {
   roundOrder: number[];
   currentRoundIndex: number;
   startingPlayerIndex: number;
+  currentPlayerIndex: number;
   deck: Card[];
   currentTrick: { player: Player; card: Card }[];
   gamePhase: 'waiting' | 'dealing' | 'predicting' | 'playing' | 'scoring' | 'finished';
   winner?: Player;
+  hostId?: string;
 }
 
 export interface GameMessage {
