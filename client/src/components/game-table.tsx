@@ -127,7 +127,7 @@ export default function GameTable({ gameState, currentPlayer, onPlayCard }: Game
               {gameState.gamePhase === 'waiting' && (
                 <div className="space-y-3">
                   <div className="text-sm text-slate-300">
-                    Players connected: {gameState.players.filter(p => p.connected).length}/4
+                    Players connected: {gameState.players.filter(p => p.connected).length}/7
                   </div>
                   
                   {gameState.players.length < 2 && (

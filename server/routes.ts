@@ -264,6 +264,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     timestamp: Date.now()
                   });
                   
+                  // Broadcast updated game state immediately to show prediction
+                  broadcastToSession(sessionId, {
+                    type: 'gameState',
+                    data: session.gameState,
+                    timestamp: Date.now()
+                  });
+                  
                   // Move to next player for prediction
                   session.gameState.currentPlayerIndex = (session.gameState.currentPlayerIndex + 1) % session.gameState.players.length;
                   
