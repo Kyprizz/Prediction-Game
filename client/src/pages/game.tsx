@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useWebSocket } from '@/lib/websocket';
+import { useGameSounds } from '@/hooks/use-game-sounds';
 import type { GameState, Player, GameMessage } from '@shared/schema';
 import GameHeader from '@/components/game-header';
 import GameTable from '@/components/game-table';
@@ -23,6 +24,8 @@ export default function Game() {
   const [currentTrick, setCurrentTrick] = useState<any[]>([]);
   const [trickWinner, setTrickWinner] = useState<Player | null>(null);
   const hasJoinedRef = useRef(false);
+
+  const { playCardSound, playTrickWinSound, playRoundEndSound, playGameEndSound } = useGameSounds();
 
   const addLogMessage = (message: string) => {
     const timestamp = new Date().toLocaleTimeString();
@@ -100,9 +103,11 @@ export default function Game() {
         break;
       case 'cardPlayed':
         addLogMessage(`🃏 ${message.data.playerName || 'Player'} played ${message.data.card.rank}${message.data.card.suit}`);
+        playCardSound();
         break;
       case 'trickWon':
         addLogMessage(`🏆 ${message.data.winnerName || 'Player'} wins the trick!`);
+        playTrickWinSound();
         // Hide trick display after winner announcement
         setTimeout(() => {
           setShowTrickDisplay(false);

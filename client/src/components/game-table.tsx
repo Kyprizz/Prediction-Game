@@ -74,7 +74,9 @@ export default function GameTable({ gameState, currentPlayer, onPlayCard }: Game
               {gameState.gamePhase === 'playing' && (
                 <div className="mt-2">
                   <p className="text-sm text-slate-300">
-                    {gameState.players[gameState.currentPlayerIndex]?.name}'s turn to play
+                    {gameState.players[gameState.currentPlayerIndex]?.id === currentPlayer?.id 
+                      ? "It's your turn to play" 
+                      : `${gameState.players[gameState.currentPlayerIndex]?.name}'s turn`}
                   </p>
                 </div>
               )}
