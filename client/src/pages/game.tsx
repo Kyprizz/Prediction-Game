@@ -85,8 +85,12 @@ export default function Game() {
       const urlParams = new URLSearchParams(window.location.search);
       const gameId = urlParams.get('game') || `game_${Date.now()}`;
       
-      // Generate unique player ID
-      const playerId = `player_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      // Generate unique player ID or retrieve existing one
+      let playerId = localStorage.getItem(`playerId_${gameId}`);
+      if (!playerId) {
+        playerId = `player_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        localStorage.setItem(`playerId_${gameId}`, playerId);
+      }
       
       sendMessage({
         type: 'joinGame',

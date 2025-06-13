@@ -262,7 +262,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   });
                   
                   // Check if all predictions are made
-                  const allPredicted = session.gameState.players.every(p => p.prediction !== undefined && p.prediction >= 0);
+                  const allPredicted = session.gameState.players.every(p => p.prediction >= 0);
                   if (allPredicted) {
                     session.gameState.gamePhase = 'playing';
                     // Reset current player to starting player for card playing
@@ -411,10 +411,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     dealCards(gameState, roundNum);
     gameState.gamePhase = 'predicting';
     gameState.currentTrick = [];
+    gameState.currentPlayerIndex = gameState.startingPlayerIndex;
     
     // Reset predictions and wins for new round
     gameState.players.forEach(player => {
-      player.prediction = 0;
+      player.prediction = -1; // Use -1 to indicate no prediction made yet
       player.wins = 0;
     });
     

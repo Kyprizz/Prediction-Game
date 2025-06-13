@@ -8,9 +8,17 @@ interface GameControlsProps {
 }
 
 export default function GameControls({ gameState, onStartGame, onMakePrediction }: GameControlsProps) {
-  const canStartGame = gameState && gameState.gamePhase === 'waiting' && gameState.players.length >= 2;
+  // Get current player from URL or local storage
+  const urlParams = new URLSearchParams(window.location.search);
+  const gameId = urlParams.get('game');
+  const currentPlayerId = localStorage.getItem(`playerId_${gameId}`);
+  
+  const isHost = gameState && gameState.hostId === currentPlayerId;
+  const canStartGame = isHost && gameState && gameState.gamePhase === 'waiting' && gameState.players.length >= 2;
   const canMakePrediction = gameState?.gamePhase === 'predicting';
   const needMorePlayers = gameState && gameState.gamePhase === 'waiting' && gameState.players.length < 2;
+  const isCurrentPlayerTurn = gameState && gameState.gamePhase === 'playing' && 
+    gameState.players[gameState.currentPlayerIndex]?.id === currentPlayerId;
 
   return (
     <div className="mt-8 bg-slate-800/80 backdrop-blur-sm rounded-2xl p-6 border border-slate-700">
@@ -40,9 +48,21 @@ export default function GameControls({ gameState, onStartGame, onMakePrediction 
             Make Prediction
           </button>
           
-          {needMorePlayers && (
+          {needMorePlayers && isHost && (
             <div className="bg-orange-900/50 text-orange-200 px-4 py-2 rounded-lg text-sm">
               Need at least 2 players to start
+            </div>
+          )}
+          
+          {!isHost && gameState?.gamePhase === 'waiting' && (
+            <div className="bg-blue-900/50 text-blue-200 px-4 py-2 rounded-lg text-sm">
+              Waiting for host to start the game
+            </div>
+          )}
+          
+          {isCurrentPlayerTurn && (
+            <div className="bg-green-900/50 text-green-200 px-4 py-2 rounded-lg text-sm font-bold">
+              Your turn to play a card!
             </div>
           )}
         </div>
