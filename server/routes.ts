@@ -399,16 +399,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       // Check if round is complete
                       const allHandsEmpty = session.gameState.players.every(p => p.hand.length === 0);
                       if (allHandsEmpty) {
-                        endRound(session.gameState);
-                        
-                        if (session.gameState.currentRoundIndex < session.gameState.roundOrder.length - 1) {
-                          session.gameState.currentRoundIndex++;
-                          // Rotate starting player clockwise for new round
-                          session.gameState.startingPlayerIndex = (session.gameState.startingPlayerIndex + 1) % session.gameState.players.length;
-                          startNewRound(session.gameState);
-                        } else {
-                          endGame(session.gameState);
-                        }
+                        setTimeout(() => endRound(session.gameState), 2000);
                       }
                     }
                   } else {
@@ -585,8 +576,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   function endRound(gameState: GameState): void {
     calculateRoundScores(gameState);
+    const previousRound = gameState.currentRoundIndex + 1;
     gameState.currentRoundIndex++;
     gameState.startingPlayerIndex = (gameState.startingPlayerIndex + 1) % gameState.players.length;
+    
+    console.log(`Round ${previousRound} ended. Next round will be ${gameState.currentRoundIndex + 1} with ${gameState.roundOrder[gameState.currentRoundIndex] || 0} cards.`);
     
     broadcastToSession(gameState.id, {
       type: 'roundEnded',
