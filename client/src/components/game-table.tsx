@@ -71,6 +71,13 @@ export default function GameTable({ gameState, currentPlayer, onPlayCard }: Game
               <h3 className="text-lg font-bold text-yellow-500">
                 {gameState.gamePhase === 'playing' && gameState.currentTrick.length > 0 ? 'Current Trick' : 'Game Center'}
               </h3>
+              {gameState.gamePhase === 'playing' && (
+                <div className="mt-2">
+                  <p className="text-sm text-slate-300">
+                    {gameState.players[gameState.currentPlayerIndex]?.name}'s turn to play
+                  </p>
+                </div>
+              )}
             </div>
             
             {/* Played Cards Display - Circular Layout */}

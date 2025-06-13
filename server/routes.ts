@@ -277,15 +277,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   // Check if all predictions are made
                   const allPredicted = session.gameState.players.every(p => p.prediction >= 0);
                   if (allPredicted) {
-                    session.gameState.gamePhase = 'playing';
-                    // Reset current player to starting player for card playing
-                    session.gameState.currentPlayerIndex = session.gameState.startingPlayerIndex;
+                    const currentRound = session.gameState.roundOrder[session.gameState.currentRoundIndex];
+                    const isSpecialRound = currentRound === 1 || currentRound === 14;
                     
-                    broadcastToSession(sessionId, {
-                      type: 'allPredictionsMade',
-                      data: session.gameState,
-                      timestamp: Date.now()
-                    });
+                    if (isSpecialRound) {
+                      // Special rounds: reveal all cards immediately
+                      session.gameState.gamePhase = 'scoring';
+                      
+                      // Determine winner based on card strength
+                      let winnerPlayer = session.gameState.players[0];
+                      let winningCard = winnerPlayer.hand[0];
+                      
+                      for (const player of session.gameState.players) {
+                        const playerCard = player.hand[0];
+                        if (compareCards(playerCard, winningCard) > 0) {
+                          winnerPlayer = player;
+                          winningCard = playerCard;
+                        }
+                      }
+                      
+                      winnerPlayer.wins = 1;
+                      
+                      broadcastToSession(sessionId, {
+                        type: 'specialRoundWinner',
+                        data: { 
+                          winner: winnerPlayer, 
+                          cards: session.gameState.players.map(p => ({ 
+                            player: p, 
+                            card: p.hand[0] 
+                          })),
+                          gameState: session.gameState 
+                        },
+                        timestamp: Date.now()
+                      });
+                    } else {
+                      // Normal rounds: start card playing phase
+                      session.gameState.gamePhase = 'playing';
+                      // Reset current player to starting player for card playing
+                      session.gameState.currentPlayerIndex = session.gameState.startingPlayerIndex;
+                      
+                      broadcastToSession(sessionId, {
+                        type: 'allPredictionsMade',
+                        data: session.gameState,
+                        timestamp: Date.now()
+                      });
+                    }
                   } else {
                     // Notify whose turn it is to predict next
                     const nextPlayer = session.gameState.players[session.gameState.currentPlayerIndex];
@@ -342,6 +378,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       timestamp: Date.now()
                     });
                     
+                    // Broadcast updated game state after card is played
+                    broadcastToSession(sessionId, {
+                      type: 'gameState',
+                      data: session.gameState,
+                      timestamp: Date.now()
+                    });
+                    
                     // Process trick if all players have played
                     if (session.gameState.currentTrick.length === session.gameState.players.length) {
                       processTrick(session.gameState);
@@ -361,17 +404,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
                         }
                       }
                     }
-                    
-                    broadcastToSession(sessionId, {
-                      type: 'gameState',
-                      data: session.gameState,
+                  } else {
+                    // Send error to player who tried to play out of turn
+                    ws.send(JSON.stringify({
+                      type: 'error',
+                      data: { message: "It's not your turn to play a card" },
                       timestamp: Date.now()
-                    });
+                    }));
                   }
                 } else {
+                  // Send error for invalid card index
                   ws.send(JSON.stringify({
                     type: 'error',
-                    data: { message: 'Not your turn to play a card' },
+                    data: { message: "Invalid card selection" },
                     timestamp: Date.now()
                   }));
                 }

@@ -62,7 +62,31 @@ export default function Game() {
         }
         break;
       case 'specialRoundWinner':
-        addLogMessage(`🏆 ${message.data.winner} wins the special round!`);
+        if (message.data.cards && message.data.winner) {
+          // Display all cards with player names
+          const cardsRevealed = message.data.cards.map((entry: any) => 
+            `${entry.player.name}: ${entry.card.rank}${entry.card.suit}`
+          ).join(' | ');
+          addLogMessage(`🃏 Cards revealed: ${cardsRevealed}`);
+          addLogMessage(`🏆 ${message.data.winner.name} wins the special round!`);
+          
+          // Show trick display for special round
+          setCurrentTrick(message.data.cards.map((entry: any) => ({
+            player: entry.player,
+            card: entry.card,
+            playerName: entry.player.name
+          })));
+          setTrickWinner(message.data.winner);
+          setShowTrickDisplay(true);
+          
+          // Hide trick display after showing winner
+          setTimeout(() => {
+            setShowTrickDisplay(false);
+            setCurrentTrick([]);
+            setTrickWinner(null);
+          }, 3000);
+        }
+        setGameState(message.data.gameState);
         break;
       case 'predictionMade':
         addLogMessage(`🎯 ${message.data.playerName || 'Player'} predicted ${message.data.prediction}`);
