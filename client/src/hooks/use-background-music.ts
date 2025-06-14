@@ -58,64 +58,122 @@ export function useBackgroundMusic() {
     
     console.log('Audio context state:', audioContextRef.current.state);
 
-    // Start with a simple test tone that's easy to hear
-    console.log('Creating test tone...');
-    const testTone = createAmbientTone(440, 0.2, 'sine'); // A4 at higher volume
-    if (testTone) {
-      console.log('Starting test tone at 440Hz');
-      testTone.oscillator.start();
-      oscillatorsRef.current.push(testTone.oscillator);
+    // Full melodic background music with chord progressions
+    const playMelodic = () => {
+      // Beautiful chord progression: C - Am - F - G (I - vi - IV - V in C major)
+      const chordProgression = [
+        // C major chord
+        [{ freq: 130.81, gain: 0.12 }, { freq: 164.81, gain: 0.1 }, { freq: 195.99, gain: 0.08 }], // C3, E3, G3
+        // A minor chord
+        [{ freq: 110, gain: 0.12 }, { freq: 130.81, gain: 0.1 }, { freq: 164.81, gain: 0.08 }], // A2, C3, E3
+        // F major chord
+        [{ freq: 87.31, gain: 0.12 }, { freq: 110, gain: 0.1 }, { freq: 130.81, gain: 0.08 }], // F2, A2, C3
+        // G major chord
+        [{ freq: 97.99, gain: 0.12 }, { freq: 123.47, gain: 0.1 }, { freq: 146.83, gain: 0.08 }], // G2, B2, D3
+      ];
+
+      // Melodic line that flows over the chords
+      const melodySequence = [
+        [{ freq: 523.25, gain: 0.08 }, { freq: 493.88, gain: 0.06 }], // C5, B4 over C major
+        [{ freq: 440, gain: 0.08 }, { freq: 523.25, gain: 0.06 }], // A4, C5 over A minor
+        [{ freq: 349.23, gain: 0.08 }, { freq: 440, gain: 0.06 }], // F4, A4 over F major
+        [{ freq: 392, gain: 0.08 }, { freq: 493.88, gain: 0.06 }], // G4, B4 over G major
+      ];
+
+      let chordIndex = 0;
+      let currentOscillators: OscillatorNode[] = [];
       
-      // Play for 2 seconds then switch to melody
-      setTimeout(() => {
-        console.log('Stopping test tone, starting melody...');
-        testTone.oscillator.stop();
-        
-        // Now start the actual melody
-        const playSimpleMelody = () => {
-          // Simple melody with higher volume to ensure it's audible
-          const notes = [
-            { freq: 261.63, duration: 1000 }, // C4
-            { freq: 293.66, duration: 1000 }, // D4
-            { freq: 329.63, duration: 1000 }, // E4
-            { freq: 349.23, duration: 1000 }, // F4
-          ];
-          
-          let noteIndex = 0;
-          
-          const playNextNote = () => {
+      const playNextSection = () => {
+        if (!audioContextRef.current || !isPlaying) return;
+
+        // Stop previous oscillators
+        currentOscillators.forEach(osc => {
+          try {
+            osc.stop();
+          } catch (e) {
+            // Already stopped
+          }
+        });
+        currentOscillators = [];
+
+        const currentChord = chordProgression[chordIndex];
+        const currentMelody = melodySequence[chordIndex];
+
+        // Play chord (bass and harmony)
+        currentChord.forEach((note, index) => {
+          const chordTone = createAmbientTone(note.freq, note.gain, 'sine');
+          if (chordTone) {
+            // Add subtle vibrato to chord tones
+            const lfo = audioContextRef.current!.createOscillator();
+            const lfoGain = audioContextRef.current!.createGain();
+            lfo.frequency.value = 2 + Math.random() * 1; // 2-3 Hz vibrato
+            lfo.type = 'sine';
+            lfoGain.gain.value = 1;
+            
+            lfo.connect(lfoGain);
+            lfoGain.connect(chordTone.oscillator.frequency);
+            
+            chordTone.oscillator.start();
+            lfo.start();
+            
+            currentOscillators.push(chordTone.oscillator, lfo);
+          }
+        });
+
+        // Play melody notes with staggered timing
+        currentMelody.forEach((note, index) => {
+          setTimeout(() => {
             if (!audioContextRef.current || !isPlaying) return;
             
-            const note = notes[noteIndex];
-            const noteTone = createAmbientTone(note.freq, 0.15, 'sine');
-            if (noteTone) {
-              console.log(`Playing note: ${note.freq}Hz`);
-              noteTone.oscillator.start();
+            const melodyTone = createAmbientTone(note.freq, note.gain, 'triangle');
+            if (melodyTone) {
+              // Add envelope for natural attack/decay
+              const now = audioContextRef.current.currentTime;
+              melodyTone.gain.gain.setValueAtTime(0, now);
+              melodyTone.gain.gain.linearRampToValueAtTime(note.gain, now + 0.1);
+              melodyTone.gain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
               
-              setTimeout(() => {
-                noteTone.oscillator.stop();
-                noteIndex = (noteIndex + 1) % notes.length;
-                setTimeout(playNextNote, 200); // Small gap between notes
-              }, note.duration);
+              melodyTone.oscillator.start();
+              melodyTone.oscillator.stop(now + 2);
+              
+              currentOscillators.push(melodyTone.oscillator);
             }
-          };
-          
-          playNextNote();
-        };
-        
-        playSimpleMelody();
-      }, 2000);
-    } else {
-      console.error('Failed to create test tone');
-    }
+          }, index * 1000); // Stagger melody notes by 1 second
+        });
+
+        chordIndex = (chordIndex + 1) % chordProgression.length;
+      };
+
+      // Start immediately
+      playNextSection();
+      
+      // Continue with 3-second chord changes
+      const progressionTimer = setInterval(() => {
+        if (!isPlaying) {
+          clearInterval(progressionTimer);
+          currentOscillators.forEach(osc => {
+            try { osc.stop(); } catch (e) {}
+          });
+          return;
+        }
+        playNextSection();
+      }, 3000);
+
+      // Store references for cleanup
+      oscillatorsRef.current = currentOscillators;
+      (oscillatorsRef.current as any).progressionTimer = progressionTimer;
+    };
+
+    console.log('Starting melodic background music...');
+    playMelodic();
     setIsPlaying(true);
   }, [isPlaying, initAudioContext, createAmbientTone]);
 
   const stopBackgroundMusic = useCallback(() => {
-    // Clear chord timer if it exists
-    if ((oscillatorsRef.current as any).chordTimer) {
-      clearInterval((oscillatorsRef.current as any).chordTimer);
-      (oscillatorsRef.current as any).chordTimer = null;
+    // Clear progression timer if it exists
+    if ((oscillatorsRef.current as any).progressionTimer) {
+      clearInterval((oscillatorsRef.current as any).progressionTimer);
+      (oscillatorsRef.current as any).progressionTimer = null;
     }
     
     oscillatorsRef.current.forEach(osc => {
