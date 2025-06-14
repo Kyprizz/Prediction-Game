@@ -26,6 +26,8 @@ export default function Game() {
   const [trickWinner, setTrickWinner] = useState<Player | null>(null);
   const [emojiReactions, setEmojiReactions] = useState<EmojiReaction[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const processedEmojiIds = useRef<Set<string>>(new Set());
+  const processedMessageIds = useRef<Set<string>>(new Set());
   const hasJoinedRef = useRef(false);
 
   const { playCardSound, playTrickWinSound, playRoundEndSound, playGameEndSound } = useGameSounds();
@@ -143,19 +145,29 @@ export default function Game() {
         break;
       case 'emojiReaction':
         const reaction = message.data as EmojiReaction;
-        setEmojiReactions(prev => {
-          // Remove any existing reaction with the same ID to prevent duplicates
-          const filtered = prev.filter(r => r.id !== reaction.id);
-          return [...filtered, reaction];
-        });
+        if (!processedEmojiIds.current.has(reaction.id)) {
+          processedEmojiIds.current.add(reaction.id);
+          setEmojiReactions(prev => [...prev, reaction]);
+          
+          // Clean up old processed IDs and remove from array after 5 seconds
+          setTimeout(() => {
+            processedEmojiIds.current.delete(reaction.id);
+            setEmojiReactions(prev => prev.filter(r => r.id !== reaction.id));
+          }, 5000);
+        }
         break;
       case 'chatMessage':
         const chatMsg = message.data as ChatMessage;
-        setChatMessages(prev => {
-          // Remove any existing message with the same ID to prevent duplicates
-          const filtered = prev.filter(m => m.id !== chatMsg.id);
-          return [...filtered, chatMsg];
-        });
+        if (!processedMessageIds.current.has(chatMsg.id)) {
+          processedMessageIds.current.add(chatMsg.id);
+          setChatMessages(prev => [...prev, chatMsg]);
+          
+          // Clean up old processed IDs and remove from array after 5 seconds
+          setTimeout(() => {
+            processedMessageIds.current.delete(chatMsg.id);
+            setChatMessages(prev => prev.filter(m => m.id !== chatMsg.id));
+          }, 5000);
+        }
         break;
     }
   };
