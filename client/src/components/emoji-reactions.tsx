@@ -17,24 +17,22 @@ export default function EmojiReactions({ onSendEmoji, reactions }: EmojiReaction
   const { playEmojiSound } = useEmojiSounds();
   const processedReactionsRef = useRef<Set<string>>(new Set());
 
-  // Handle incoming reactions
+  // Handle incoming reactions - clear previous and show only new one
   useEffect(() => {
-    reactions.forEach(reaction => {
-      if (!processedReactionsRef.current.has(reaction.id)) {
-        processedReactionsRef.current.add(reaction.id);
-        
-        setVisibleReactions(prev => [...prev, reaction]);
-        
-        // Play sound for received emoji
-        playEmojiSound(reaction.emoji);
-        
-        // Remove reaction after animation
-        setTimeout(() => {
-          setVisibleReactions(prev => prev.filter(r => r.id !== reaction.id));
-          processedReactionsRef.current.delete(reaction.id);
-        }, 3000);
-      }
-    });
+    if (reactions.length > 0) {
+      const latestReaction = reactions[reactions.length - 1];
+      
+      // Clear previous reactions and show only the latest
+      setVisibleReactions([latestReaction]);
+      
+      // Play sound for the emoji
+      playEmojiSound(latestReaction.emoji);
+      
+      // Remove reaction after animation
+      setTimeout(() => {
+        setVisibleReactions([]);
+      }, 2000); // Shorter duration for cleaner experience
+    }
   }, [reactions, playEmojiSound]);
 
   const handleEmojiClick = (emoji: string, event: React.MouseEvent) => {
