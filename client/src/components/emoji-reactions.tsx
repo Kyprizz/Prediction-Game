@@ -25,11 +25,13 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
   const reactionTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const messageTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
-  // Handle incoming reactions - support multiple simultaneous reactions
+  // Handle incoming reactions - process only new ones
   useEffect(() => {
     reactions.forEach(reaction => {
-      // Only process new reactions that aren't already visible
-      if (!visibleReactions.find(r => r.id === reaction.id)) {
+      // Only process if not already in visible reactions and not already processed
+      if (!visibleReactions.find(r => r.id === reaction.id) && 
+          !reactionTimeouts.current.has(reaction.id)) {
+        
         setVisibleReactions(prev => [...prev, reaction]);
         
         // Play sound for the emoji
@@ -46,11 +48,13 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
     });
   }, [reactions, playEmojiSound, visibleReactions]);
 
-  // Handle incoming chat messages - support multiple simultaneous messages
+  // Handle incoming chat messages - process only new ones
   useEffect(() => {
     messages.forEach(message => {
-      // Only process new messages that aren't already visible
-      if (!visibleMessages.find(m => m.id === message.id)) {
+      // Only process if not already in visible messages and not already processed
+      if (!visibleMessages.find(m => m.id === message.id) && 
+          !messageTimeouts.current.has(message.id)) {
+        
         setVisibleMessages(prev => [...prev, message]);
         
         // Set timeout for this specific message (consistent 4 seconds)

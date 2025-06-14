@@ -147,26 +147,30 @@ export default function Game() {
         const reaction = message.data as EmojiReaction;
         if (!processedEmojiIds.current.has(reaction.id)) {
           processedEmojiIds.current.add(reaction.id);
-          setEmojiReactions(prev => [...prev, reaction]);
           
-          // Clean up old processed IDs and remove from array after 5 seconds
+          // Add to temporary array that gets cleared immediately
+          setEmojiReactions([reaction]);
+          
+          // Clear the array after a brief moment to prevent re-processing
           setTimeout(() => {
+            setEmojiReactions([]);
             processedEmojiIds.current.delete(reaction.id);
-            setEmojiReactions(prev => prev.filter(r => r.id !== reaction.id));
-          }, 5000);
+          }, 100);
         }
         break;
       case 'chatMessage':
         const chatMsg = message.data as ChatMessage;
         if (!processedMessageIds.current.has(chatMsg.id)) {
           processedMessageIds.current.add(chatMsg.id);
-          setChatMessages(prev => [...prev, chatMsg]);
           
-          // Clean up old processed IDs and remove from array after 5 seconds
+          // Add to temporary array that gets cleared immediately
+          setChatMessages([chatMsg]);
+          
+          // Clear the array after a brief moment to prevent re-processing
           setTimeout(() => {
+            setChatMessages([]);
             processedMessageIds.current.delete(chatMsg.id);
-            setChatMessages(prev => prev.filter(m => m.id !== chatMsg.id));
-          }, 5000);
+          }, 100);
         }
         break;
     }
