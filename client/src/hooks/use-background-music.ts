@@ -69,21 +69,29 @@ export function useBackgroundMusic() {
       masterGain.connect(audioContext.destination);
       gainNodeRef.current = masterGain;
 
-      // Create a gentle, melodic background music
-      const createMelodyNote = (freq: number, startTime: number, duration: number, noteVolume: number) => {
+      // Create a peaceful, ambient music system
+      const createAmbientNote = (freq: number, startTime: number, duration: number, noteVolume: number, waveType: OscillatorType = 'sine') => {
         const osc = audioContext.createOscillator();
         const gain = audioContext.createGain();
+        const filter = audioContext.createBiquadFilter();
         
         osc.frequency.value = freq;
-        osc.type = 'sine';
+        osc.type = waveType;
         
-        // Gentle envelope for smooth note transitions
+        // Low-pass filter for warmth
+        filter.type = 'lowpass';
+        filter.frequency.value = 2000;
+        filter.Q.value = 1;
+        
+        // Very gentle envelope
         gain.gain.setValueAtTime(0, startTime);
-        gain.gain.linearRampToValueAtTime(noteVolume, startTime + 0.1);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration - 0.1);
+        gain.gain.linearRampToValueAtTime(noteVolume, startTime + 0.5);
+        gain.gain.linearRampToValueAtTime(noteVolume * 0.8, startTime + duration - 1);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
         
-        osc.connect(gain);
-        gain.connect(masterGain); // Connect to master gain instead of destination
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
         
         osc.start(startTime);
         osc.stop(startTime + duration);
@@ -91,36 +99,54 @@ export function useBackgroundMusic() {
         oscillatorsRef.current.push(osc);
       };
       
-      // Gentle melody: C Major scale with harmonies
-      const melody = [
-        { freq: 261.63, time: 0 },    // C4
-        { freq: 293.66, time: 2 },    // D4
-        { freq: 329.63, time: 4 },    // E4
-        { freq: 349.23, time: 6 },    // F4
-        { freq: 392.00, time: 8 },    // G4
-        { freq: 440.00, time: 10 },   // A4
-        { freq: 493.88, time: 12 },   // B4
-        { freq: 523.25, time: 14 },   // C5
+      // Peaceful chord progression: Am - F - C - G (relaxing and common)
+      const chordProgression = [
+        // Am chord (A-C-E)
+        { notes: [220.00, 261.63, 329.63], time: 0, duration: 4 },
+        // F chord (F-A-C)
+        { notes: [174.61, 220.00, 261.63], time: 4, duration: 4 },
+        // C chord (C-E-G)
+        { notes: [261.63, 329.63, 392.00], time: 8, duration: 4 },
+        // G chord (G-B-D)
+        { notes: [196.00, 246.94, 293.66], time: 12, duration: 4 },
       ];
       
       const now = audioContext.currentTime;
       
-      // Play melody notes with fixed volume (master gain controls overall volume)
-      melody.forEach(note => {
-        createMelodyNote(note.freq, now + note.time, 3, 0.1);
-        // Add gentle harmony (third above)
-        createMelodyNote(note.freq * 1.25, now + note.time + 0.5, 2.5, 0.07);
+      // Play chord progression
+      chordProgression.forEach(chord => {
+        chord.notes.forEach((freq, index) => {
+          createAmbientNote(freq, now + chord.time, chord.duration, 0.015, 'triangle');
+          // Add subtle octave harmonics
+          createAmbientNote(freq * 2, now + chord.time + 0.2, chord.duration - 0.4, 0.008, 'sine');
+        });
       });
       
-      // Store the cycle timer so we can clear it
+      // Add gentle bass notes
+      const bassNotes = [110, 87.31, 130.81, 98]; // A2, F2, C3, G2
+      bassNotes.forEach((freq, index) => {
+        createAmbientNote(freq, now + index * 4, 4, 0.02, 'sine');
+      });
+      
+      // Schedule the next cycle
       const scheduleNextCycle = () => {
         const timer = setTimeout(() => {
-          if (isPlaying && audioContextRef.current) {
+          if (isPlaying && audioContextRef.current && gainNodeRef.current) {
             const nextNow = audioContextRef.current.currentTime;
-            melody.forEach(note => {
-              createMelodyNote(note.freq, nextNow + note.time, 3, 0.1);
-              createMelodyNote(note.freq * 1.25, nextNow + note.time + 0.5, 2.5, 0.07);
+            
+            // Play chord progression
+            chordProgression.forEach(chord => {
+              chord.notes.forEach((freq, index) => {
+                createAmbientNote(freq, nextNow + chord.time, chord.duration, 0.015, 'triangle');
+                createAmbientNote(freq * 2, nextNow + chord.time + 0.2, chord.duration - 0.4, 0.008, 'sine');
+              });
             });
+            
+            // Add bass notes
+            bassNotes.forEach((freq, index) => {
+              createAmbientNote(freq, nextNow + index * 4, 4, 0.02, 'sine');
+            });
+            
             scheduleNextCycle();
           }
         }, 16000); // Repeat every 16 seconds
@@ -179,7 +205,11 @@ export function useBackgroundMusic() {
   const setMusicVolume = useCallback((newVolume: number) => {
     setVolume(newVolume);
     if (gainNodeRef.current) {
-      gainNodeRef.current.gain.value = newVolume;
+      // Smooth volume transition to prevent audio pops
+      const now = audioContextRef.current?.currentTime || 0;
+      gainNodeRef.current.gain.cancelScheduledValues(now);
+      gainNodeRef.current.gain.setValueAtTime(gainNodeRef.current.gain.value, now);
+      gainNodeRef.current.gain.linearRampToValueAtTime(newVolume, now + 0.1);
     }
   }, []);
 
