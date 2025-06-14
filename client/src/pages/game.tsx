@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useWebSocket } from '@/lib/websocket';
 import { useGameSounds } from '@/hooks/use-game-sounds';
-import MusicControls from '@/components/music-controls';
 import type { GameState, Player, GameMessage, EmojiReaction, ChatMessage } from '@shared/schema';
 import GameHeader from '@/components/game-header';
 import GameTable from '@/components/game-table';
@@ -291,7 +290,6 @@ export default function Game() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-900 via-green-800 to-gray-900">
-      <MusicControls />
       <GameHeader 
         currentRound={gameState?.currentRoundIndex || 0}
         totalRounds={gameState?.roundOrder.length || 14}
