@@ -127,3 +127,5 @@ Preferred communication style: Simple, everyday language.
 - June 13, 2025: Implemented mid-game join prevention - players cannot join after game starts
 - June 13, 2025: Added fullscreen mobile optimization for iOS and Android devices with PWA support
 - June 13, 2025: Added "Join Existing Game" feature allowing players to enter game URLs or IDs to join sessions
+- June 13, 2025: Implemented intelligent session cleanup (7-minute timeout when all players offline) with URL recycling
+- June 13, 2025: Fixed mobile header layout with responsive "Share Link" button positioning

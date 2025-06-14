@@ -43,6 +43,28 @@ const activeSessions = new Map<string, {
   lastActivity: number;
 }>();
 
+// Session cleanup - removes inactive sessions after 7 minutes of no connected players
+const SESSION_CLEANUP_INTERVAL = 7 * 60 * 1000; // 7 minutes in milliseconds
+setInterval(() => {
+  const now = Date.now();
+  const sessionsToDelete: string[] = [];
+  
+  activeSessions.forEach((session, sessionId) => {
+    // Check if all players are disconnected
+    const hasConnectedPlayers = session.gameState.players.some(player => player.connected);
+    
+    if (!hasConnectedPlayers && (now - session.lastActivity) > SESSION_CLEANUP_INTERVAL) {
+      console.log(`Cleaning up inactive session: ${sessionId}`);
+      sessionsToDelete.push(sessionId);
+    }
+  });
+  
+  // Clean up inactive sessions
+  sessionsToDelete.forEach(sessionId => {
+    activeSessions.delete(sessionId);
+  });
+}, 60000); // Check every minute
+
 function createGameState(gameId: string, playerNames: string[]): GameState {
   const players: Player[] = playerNames.map((name, index) => ({
     id: `player_${index}`,
@@ -493,10 +515,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (player) player.connected = false;
           }
           
-          // Clean up empty sessions
-          if (session.clients.size === 0) {
-            activeSessions.delete(sessionId);
-          } else {
+          // Update last activity when all players disconnect
+          const hasConnectedPlayers = session.gameState.players.some(p => p.connected);
+          if (!hasConnectedPlayers) {
+            session.lastActivity = Date.now();
+            console.log(`All players disconnected from session ${sessionId}. Cleanup timer started.`);
+          }
+          
+          // Broadcast player left if there are still connected clients
+          if (session.clients.size > 0) {
             broadcastToSession(sessionId, {
               type: 'playerLeft',
               data: { playerId },
