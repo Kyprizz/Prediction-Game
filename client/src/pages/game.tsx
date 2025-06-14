@@ -133,6 +133,10 @@ export default function Game() {
         break;
       case 'error':
         addLogMessage(`❌ Error: ${message.data.message}`);
+        // Handle mid-game join rejection
+        if (message.data.message.includes('already started')) {
+          alert('This game has already started. You cannot join mid-game. Please wait for the next game or create a new one.');
+        }
         break;
     }
   };

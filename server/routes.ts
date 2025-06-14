@@ -168,8 +168,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 console.log(`Current players in session:`, session.gameState.players.map(p => p.id));
                 
                 let player = session.gameState.players.find(p => p.id === playerId);
-                if (!player && session.gameState.players.length < 7) {
-                  // Add new player with custom name
+                if (!player && session.gameState.players.length < 7 && session.gameState.gamePhase === 'waiting') {
+                  // Add new player with custom name (only if game hasn't started)
                   player = {
                     id: playerId,
                     name: playerName,
@@ -198,6 +198,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   // Reconnect existing player
                   player.connected = true;
                   console.log(`Reconnected existing player: ${player.name} (${playerId})`);
+                } else if (session.gameState.gamePhase !== 'waiting') {
+                  // Reject new players if game has started
+                  ws.send(JSON.stringify({
+                    type: 'error',
+                    data: { message: 'Game has already started. Cannot join mid-game.' },
+                    timestamp: Date.now()
+                  }));
+                  ws.close();
+                  return;
                 } else {
                   console.log(`Cannot add player - session full or other issue`);
                 }
