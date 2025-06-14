@@ -143,7 +143,7 @@ export default function Game() {
         break;
       case 'emojiReaction':
         const reaction = message.data as EmojiReaction;
-        setEmojiReactions(prev => [...prev, reaction]);
+        setEmojiReactions([reaction]); // Only show the current reaction
         break;
       case 'chatMessage':
         const chatMsg = message.data as ChatMessage;

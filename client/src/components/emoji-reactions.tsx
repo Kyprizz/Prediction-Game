@@ -25,25 +25,31 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
   const reactionTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const messageTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
-  // Handle incoming reactions - support multiple simultaneous reactions
+  // Handle incoming reactions - show current reaction and auto-cleanup
   useEffect(() => {
-    reactions.forEach(reaction => {
-      if (!visibleReactions.find(r => r.id === reaction.id)) {
-        setVisibleReactions(prev => [...prev, reaction]);
-        
-        // Play sound for the emoji
-        playEmojiSound(reaction.emoji);
-        
-        // Set timeout for this specific reaction
-        const timeout = setTimeout(() => {
-          setVisibleReactions(prev => prev.filter(r => r.id !== reaction.id));
-          reactionTimeouts.current.delete(reaction.id);
-        }, 2000);
-        
-        reactionTimeouts.current.set(reaction.id, timeout);
+    if (reactions.length > 0) {
+      const latestReaction = reactions[reactions.length - 1];
+      
+      // Clear any existing timeout for this reaction
+      if (reactionTimeouts.current.has(latestReaction.id)) {
+        clearTimeout(reactionTimeouts.current.get(latestReaction.id)!);
       }
-    });
-  }, [reactions, playEmojiSound, visibleReactions]);
+      
+      // Show only the latest reaction
+      setVisibleReactions([latestReaction]);
+      
+      // Play sound for the emoji
+      playEmojiSound(latestReaction.emoji);
+      
+      // Set timeout for this specific reaction
+      const timeout = setTimeout(() => {
+        setVisibleReactions([]);
+        reactionTimeouts.current.delete(latestReaction.id);
+      }, 2000);
+      
+      reactionTimeouts.current.set(latestReaction.id, timeout);
+    }
+  }, [reactions, playEmojiSound]);
 
   // Handle incoming chat messages - show current message and auto-cleanup
   useEffect(() => {
