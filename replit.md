@@ -131,3 +131,4 @@ Preferred communication style: Simple, everyday language.
 - June 13, 2025: Fixed mobile header layout with responsive "Share Link" button positioning
 - June 14, 2025: Added emoji reaction system with 10 emoji options, floating animations, and unique sound effects for each emoji
 - June 14, 2025: Added chat messaging system with text input dialog, multi-player simultaneous display, and longer viewing time for messages
+- June 14, 2025: Fixed emoji and chat duplication issues with robust cleanup system - messages now appear once and disappear permanently after viewing time
