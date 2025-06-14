@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useWebSocket } from '@/lib/websocket';
 import { useGameSounds } from '@/hooks/use-game-sounds';
-import type { GameState, Player, GameMessage, EmojiReaction } from '@shared/schema';
+import type { GameState, Player, GameMessage, EmojiReaction, ChatMessage } from '@shared/schema';
 import GameHeader from '@/components/game-header';
 import GameTable from '@/components/game-table';
 import GameControls from '@/components/game-controls';
@@ -25,6 +25,7 @@ export default function Game() {
   const [currentTrick, setCurrentTrick] = useState<any[]>([]);
   const [trickWinner, setTrickWinner] = useState<Player | null>(null);
   const [emojiReactions, setEmojiReactions] = useState<EmojiReaction[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const hasJoinedRef = useRef(false);
 
   const { playCardSound, playTrickWinSound, playRoundEndSound, playGameEndSound } = useGameSounds();
@@ -142,7 +143,11 @@ export default function Game() {
         break;
       case 'emojiReaction':
         const reaction = message.data as EmojiReaction;
-        setEmojiReactions([reaction]); // Only show the current reaction
+        setEmojiReactions(prev => [...prev, reaction]);
+        break;
+      case 'chatMessage':
+        const chatMsg = message.data as ChatMessage;
+        setChatMessages(prev => [...prev, chatMsg]);
         break;
     }
   };
@@ -218,6 +223,15 @@ export default function Game() {
     sendMessage({
       type: 'emoji',
       emoji,
+      x,
+      y
+    });
+  };
+
+  const handleSendMessage = (message: string, x: number, y: number) => {
+    sendMessage({
+      type: 'chat',
+      message,
       x,
       y
     });
@@ -308,7 +322,9 @@ export default function Game() {
 
       <EmojiReactions
         onSendEmoji={handleSendEmoji}
+        onSendMessage={handleSendMessage}
         reactions={emojiReactions}
+        messages={chatMessages}
       />
 
     </div>

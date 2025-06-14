@@ -140,21 +140,31 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
         ))}
       </div>
 
-      {/* Emoji Controls */}
+      {/* Chat/Emoji Controls */}
       <div className="fixed bottom-4 right-4 z-40">
         {showPicker && (
-          <div className="mb-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-2 grid grid-cols-5 gap-1 border">
-            {EMOJI_OPTIONS.map((emoji) => (
-              <Button
-                key={emoji}
-                variant="ghost"
-                size="sm"
-                className="text-xl p-1 h-8 w-8"
-                onClick={(e) => handleEmojiClick(emoji, e)}
-              >
-                {emoji}
-              </Button>
-            ))}
+          <div className="mb-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-3 border">
+            <div className="grid grid-cols-5 gap-1 mb-2">
+              {EMOJI_OPTIONS.map((emoji) => (
+                <Button
+                  key={emoji}
+                  variant="ghost"
+                  size="sm"
+                  className="text-xl p-1 h-8 w-8"
+                  onClick={(e) => handleEmojiClick(emoji, e)}
+                >
+                  {emoji}
+                </Button>
+              ))}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full text-xs"
+              onClick={handleMessageClick}
+            >
+              💬 Send Message
+            </Button>
           </div>
         )}
         
@@ -163,11 +173,48 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
           size="sm"
           className="rounded-full h-12 w-12 p-0 text-lg shadow-lg"
           onClick={handleTogglePicker}
-          title="Send emoji reaction"
+          title="Send emoji or message"
         >
           😊
         </Button>
       </div>
+
+      {/* Message Dialog */}
+      <Dialog open={showMessageDialog} onOpenChange={setShowMessageDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Send a Message</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input
+              placeholder="Type a message..."
+              value={messageText}
+              onChange={(e) => setMessageText(e.target.value)}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter') {
+                  handleSendMessage();
+                }
+              }}
+              maxLength={100}
+              autoFocus
+            />
+            <div className="flex gap-2 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setShowMessageDialog(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSendMessage}
+                disabled={!messageText.trim()}
+              >
+                Send
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
 
     </>
