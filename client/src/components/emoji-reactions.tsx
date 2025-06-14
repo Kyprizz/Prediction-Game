@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { EmojiReaction } from '@shared/schema';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -15,23 +15,27 @@ export default function EmojiReactions({ onSendEmoji, reactions }: EmojiReaction
   const [showPicker, setShowPicker] = useState(false);
   const [visibleReactions, setVisibleReactions] = useState<EmojiReaction[]>([]);
   const { playEmojiSound } = useEmojiSounds();
+  const processedReactionsRef = useRef<Set<string>>(new Set());
 
   // Handle incoming reactions
   useEffect(() => {
     reactions.forEach(reaction => {
-      if (!visibleReactions.find(r => r.id === reaction.id)) {
+      if (!processedReactionsRef.current.has(reaction.id)) {
+        processedReactionsRef.current.add(reaction.id);
+        
         setVisibleReactions(prev => [...prev, reaction]);
         
-        // Play sound for received emoji (softer volume)
+        // Play sound for received emoji
         playEmojiSound(reaction.emoji);
         
         // Remove reaction after animation
         setTimeout(() => {
           setVisibleReactions(prev => prev.filter(r => r.id !== reaction.id));
+          processedReactionsRef.current.delete(reaction.id);
         }, 3000);
       }
     });
-  }, [reactions, visibleReactions, playEmojiSound]);
+  }, [reactions, playEmojiSound]);
 
   const handleEmojiClick = (emoji: string, event: React.MouseEvent) => {
     const rect = (event.target as HTMLElement).getBoundingClientRect();
