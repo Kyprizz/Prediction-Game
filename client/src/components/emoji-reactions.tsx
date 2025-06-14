@@ -81,7 +81,7 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
     
-    playEmojiSound(emoji);
+    // Sound will play when reaction is received, not on click to avoid double sound
     onSendEmoji(emoji, x, y);
     setShowPicker(false);
   };
