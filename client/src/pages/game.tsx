@@ -136,6 +136,9 @@ export default function Game() {
       case 'playerLeft':
         addLogMessage(`👋 Player left`);
         break;
+      case 'reconnected':
+        addLogMessage(`🔄 ${message.data.message}`);
+        break;
       case 'error':
         addLogMessage(`❌ Error: ${message.data.message}`);
         // Handle mid-game join rejection

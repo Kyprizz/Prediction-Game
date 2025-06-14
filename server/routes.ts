@@ -190,7 +190,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 console.log(`Current players in session:`, session.gameState.players.map(p => p.id));
                 
                 let player = session.gameState.players.find(p => p.id === playerId);
-                if (!player && session.gameState.players.length < 7 && session.gameState.gamePhase === 'waiting') {
+                if (player) {
+                  // Reconnect existing player - always allow reconnection regardless of game phase
+                  player.connected = true;
+                  player.name = playerName; // Update name in case it changed
+                  console.log(`Reconnected existing player: ${player.name} (${playerId}) to ${session.gameState.gamePhase} game`);
+                  
+                  // Send reconnection success message
+                  ws.send(JSON.stringify({
+                    type: 'reconnected',
+                    data: { message: `Successfully reconnected to ongoing game as ${player.name}` },
+                    timestamp: Date.now()
+                  }));
+                } else if (session.gameState.players.length < 7 && session.gameState.gamePhase === 'waiting') {
                   // Add new player with custom name (only if game hasn't started)
                   player = {
                     id: playerId,
@@ -216,10 +228,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     data: { player: player },
                     timestamp: Date.now()
                   });
-                } else if (player) {
-                  // Reconnect existing player
-                  player.connected = true;
-                  console.log(`Reconnected existing player: ${player.name} (${playerId})`);
                 } else if (session.gameState.gamePhase !== 'waiting') {
                   // Reject new players if game has started
                   ws.send(JSON.stringify({
@@ -230,7 +238,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   ws.close();
                   return;
                 } else {
-                  console.log(`Cannot add player - session full or other issue`);
+                  console.log(`Cannot add player - session full`);
+                  ws.send(JSON.stringify({
+                    type: 'error',
+                    data: { message: 'Game session is full (maximum 7 players)' },
+                    timestamp: Date.now()
+                  }));
+                  ws.close();
+                  return;
                 }
               }
               

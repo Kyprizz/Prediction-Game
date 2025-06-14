@@ -85,7 +85,7 @@ export interface ChatMessage {
 }
 
 export interface GameMessage {
-  type: 'gameState' | 'playerJoined' | 'playerLeft' | 'gameStarted' | 'roundStarted' | 'cardPlayed' | 'trickWon' | 'roundEnded' | 'gameEnded' | 'predictionMade' | 'error' | 'specialRoundStarted' | 'playerTurnToPredictSpecial' | 'cardsRevealed' | 'specialRoundWinner' | 'playerTurnToPredict' | 'allPredictionsMade' | 'emojiReaction' | 'chatMessage';
+  type: 'gameState' | 'playerJoined' | 'playerLeft' | 'gameStarted' | 'roundStarted' | 'cardPlayed' | 'trickWon' | 'roundEnded' | 'gameEnded' | 'predictionMade' | 'error' | 'specialRoundStarted' | 'playerTurnToPredictSpecial' | 'cardsRevealed' | 'specialRoundWinner' | 'playerTurnToPredict' | 'allPredictionsMade' | 'emojiReaction' | 'chatMessage' | 'reconnected';
   data: any;
   playerId?: string;
   timestamp: number;
