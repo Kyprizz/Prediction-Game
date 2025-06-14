@@ -472,6 +472,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
             break;
 
+          case 'emoji':
+            if (sessionId && message.emoji && message.x !== undefined && message.y !== undefined) {
+              const session = activeSessions.get(sessionId);
+              if (session) {
+                const player = session.gameState.players.find(p => p.id === playerId);
+                if (player) {
+                  // Broadcast emoji reaction to all players
+                  broadcastToSession(sessionId, {
+                    type: 'emojiReaction',
+                    data: {
+                      id: `emoji_${Date.now()}_${Math.random()}`,
+                      emoji: message.emoji,
+                      playerId: playerId,
+                      playerName: player.name,
+                      timestamp: Date.now(),
+                      x: message.x,
+                      y: message.y
+                    },
+                    timestamp: Date.now()
+                  });
+                }
+              }
+            }
+            break;
+
           case 'nextRound':
             if (sessionId) {
               const session = activeSessions.get(sessionId);
