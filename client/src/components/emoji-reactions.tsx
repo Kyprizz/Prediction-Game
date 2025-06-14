@@ -25,54 +25,44 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
   const reactionTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const messageTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
-  // Handle incoming reactions - show current reaction and auto-cleanup
+  // Handle incoming reactions - support multiple simultaneous reactions
   useEffect(() => {
-    if (reactions.length > 0) {
-      const latestReaction = reactions[reactions.length - 1];
-      
-      // Clear any existing timeout for this reaction
-      if (reactionTimeouts.current.has(latestReaction.id)) {
-        clearTimeout(reactionTimeouts.current.get(latestReaction.id)!);
+    reactions.forEach(reaction => {
+      // Only process new reactions that aren't already visible
+      if (!visibleReactions.find(r => r.id === reaction.id)) {
+        setVisibleReactions(prev => [...prev, reaction]);
+        
+        // Play sound for the emoji
+        playEmojiSound(reaction.emoji);
+        
+        // Set timeout for this specific reaction (consistent 2 seconds)
+        const timeout = setTimeout(() => {
+          setVisibleReactions(prev => prev.filter(r => r.id !== reaction.id));
+          reactionTimeouts.current.delete(reaction.id);
+        }, 2000);
+        
+        reactionTimeouts.current.set(reaction.id, timeout);
       }
-      
-      // Show only the latest reaction
-      setVisibleReactions([latestReaction]);
-      
-      // Play sound for the emoji
-      playEmojiSound(latestReaction.emoji);
-      
-      // Set timeout for this specific reaction
-      const timeout = setTimeout(() => {
-        setVisibleReactions([]);
-        reactionTimeouts.current.delete(latestReaction.id);
-      }, 2000);
-      
-      reactionTimeouts.current.set(latestReaction.id, timeout);
-    }
-  }, [reactions, playEmojiSound]);
+    });
+  }, [reactions, playEmojiSound, visibleReactions]);
 
-  // Handle incoming chat messages - show current message and auto-cleanup
+  // Handle incoming chat messages - support multiple simultaneous messages
   useEffect(() => {
-    if (messages.length > 0) {
-      const latestMessage = messages[messages.length - 1];
-      
-      // Clear any existing timeout for this message
-      if (messageTimeouts.current.has(latestMessage.id)) {
-        clearTimeout(messageTimeouts.current.get(latestMessage.id)!);
+    messages.forEach(message => {
+      // Only process new messages that aren't already visible
+      if (!visibleMessages.find(m => m.id === message.id)) {
+        setVisibleMessages(prev => [...prev, message]);
+        
+        // Set timeout for this specific message (consistent 4 seconds)
+        const timeout = setTimeout(() => {
+          setVisibleMessages(prev => prev.filter(m => m.id !== message.id));
+          messageTimeouts.current.delete(message.id);
+        }, 4000); // Messages display for 4 seconds
+        
+        messageTimeouts.current.set(message.id, timeout);
       }
-      
-      // Show only the latest message
-      setVisibleMessages([latestMessage]);
-      
-      // Set timeout for this specific message (longer display time)
-      const timeout = setTimeout(() => {
-        setVisibleMessages([]);
-        messageTimeouts.current.delete(latestMessage.id);
-      }, 4000); // Messages display for 4 seconds
-      
-      messageTimeouts.current.set(latestMessage.id, timeout);
-    }
-  }, [messages]);
+    });
+  }, [messages, visibleMessages]);
 
   // Cleanup timeouts on unmount
   useEffect(() => {

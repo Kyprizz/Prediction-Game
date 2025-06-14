@@ -143,11 +143,19 @@ export default function Game() {
         break;
       case 'emojiReaction':
         const reaction = message.data as EmojiReaction;
-        setEmojiReactions([reaction]); // Only show the current reaction
+        setEmojiReactions(prev => {
+          // Remove any existing reaction with the same ID to prevent duplicates
+          const filtered = prev.filter(r => r.id !== reaction.id);
+          return [...filtered, reaction];
+        });
         break;
       case 'chatMessage':
         const chatMsg = message.data as ChatMessage;
-        setChatMessages([chatMsg]); // Only show the current message
+        setChatMessages(prev => {
+          // Remove any existing message with the same ID to prevent duplicates
+          const filtered = prev.filter(m => m.id !== chatMsg.id);
+          return [...filtered, chatMsg];
+        });
         break;
     }
   };
