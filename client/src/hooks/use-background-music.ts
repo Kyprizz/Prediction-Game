@@ -206,9 +206,41 @@ export function useBackgroundMusic() {
 
         // Schedule repeating melody every 5 seconds (after 8-note sequence completes)
         intervalRef.current = setInterval(() => {
-          if (!isMuted && audioContextRef.current) {
-            console.log('Playing scheduled melody...');
-            playMelodySequence();
+          if (audioContextRef.current && !isMuted) {
+            console.log('Playing scheduled melody repeat...');
+            
+            // Recreate the melody sequence for each repeat
+            const melodyNotes = [
+              { freq: 261.63, delay: 0 },    // C
+              { freq: 329.63, delay: 600 },  // E
+              { freq: 392.00, delay: 1200 }, // G
+              { freq:523.25, delay: 1800 }, // C high
+              { freq: 440.00, delay: 2400 }, // A
+              { freq: 349.23, delay: 3000 }, // F
+              { freq: 293.66, delay: 3600 }, // D
+              { freq: 261.63, delay: 4200 }, // C
+            ];
+            
+            melodyNotes.forEach(note => {
+              setTimeout(() => {
+                if (audioContextRef.current && !isMuted) {
+                  console.log(`Repeat note: ${note.freq}Hz`);
+                  const osc = audioContextRef.current.createOscillator();
+                  const gain = audioContextRef.current.createGain();
+                  
+                  osc.frequency.value = note.freq;
+                  osc.type = 'sine';
+                  gain.gain.value = 0.15;
+                  
+                  osc.connect(gain);
+                  gain.connect(audioContextRef.current.destination);
+                  
+                  const now = audioContextRef.current.currentTime;
+                  osc.start(now);
+                  osc.stop(now + 0.8);
+                }
+              }, note.delay);
+            });
           }
         }, 5000);
 
