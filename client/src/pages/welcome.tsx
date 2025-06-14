@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import MusicControls from '@/components/music-controls';
 
 export default function Welcome() {
   const [gameUrl, setGameUrl] = useState('');
@@ -45,6 +46,7 @@ export default function Welcome() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-900 via-green-800 to-gray-900 flex items-center justify-center">
+      <MusicControls />
       <div className="max-w-2xl mx-auto px-6 text-center">
         <div className="mb-8">
           <div className="w-24 h-24 bg-yellow-500 rounded-full flex items-center justify-center mx-auto mb-6">
