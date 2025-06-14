@@ -47,9 +47,9 @@ export function useBackgroundMusic() {
       const startTime = chordIndex * 2.5;
       chord.forEach(freq => {
         setTimeout(() => {
-          createNote(freq, 2.5, 0.02);
+          createNote(freq, 2.5, 0.1); // Much louder
           // Add harmony
-          createNote(freq * 2, 2.0, 0.01);
+          createNote(freq * 2, 2.0, 0.05); // Much louder
         }, startTime * 1000);
       });
     });
@@ -58,7 +58,7 @@ export function useBackgroundMusic() {
     const melody = [523.25, 659.25, 783.99, 880.00]; // C5, E5, G5, A5
     melody.forEach((freq, index) => {
       setTimeout(() => {
-        createNote(freq, 1.5, 0.015);
+        createNote(freq, 1.5, 0.08); // Much louder
       }, (index * 2.5 + 0.5) * 1000);
     });
   }, [createNote, isMuted]);
@@ -169,6 +169,12 @@ export function useBackgroundMusic() {
         testOsc.start();
         testOsc.stop(audioContextRef.current.currentTime + 1);
         console.log('Loud test beep played directly to destination');
+
+        // Start melody immediately after test beep
+        setTimeout(() => {
+          console.log('Starting melody after test beep...');
+          playMelody();
+        }, 1500);
 
         // Schedule repeating melody every 10 seconds
         intervalRef.current = setInterval(() => {
