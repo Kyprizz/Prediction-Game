@@ -7,36 +7,56 @@ export function useBackgroundMusic() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.15); // Low volume for background music
 
-  const initAudioContext = useCallback(() => {
+  const initAudioContext = useCallback(async () => {
     if (!audioContextRef.current) {
       audioContextRef.current = new AudioContext();
       gainNodeRef.current = audioContextRef.current.createGain();
       gainNodeRef.current.connect(audioContextRef.current.destination);
       gainNodeRef.current.gain.value = volume;
     }
+    
+    // Resume audio context if it's suspended (required by browsers)
+    if (audioContextRef.current.state === 'suspended') {
+      await audioContextRef.current.resume();
+    }
   }, [volume]);
 
   const createAmbientTone = useCallback((frequency: number, gainValue: number, type: OscillatorType = 'sine') => {
-    if (!audioContextRef.current || !gainNodeRef.current) return null;
+    if (!audioContextRef.current || !gainNodeRef.current) {
+      console.error('Audio context or gain node not available');
+      return null;
+    }
 
-    const oscillator = audioContextRef.current.createOscillator();
-    const gain = audioContextRef.current.createGain();
-    
-    oscillator.frequency.value = frequency;
-    oscillator.type = type;
-    gain.gain.value = gainValue;
-    
-    oscillator.connect(gain);
-    gain.connect(gainNodeRef.current);
-    
-    return { oscillator, gain };
+    try {
+      const oscillator = audioContextRef.current.createOscillator();
+      const gain = audioContextRef.current.createGain();
+      
+      oscillator.frequency.value = frequency;
+      oscillator.type = type;
+      gain.gain.value = gainValue;
+      
+      oscillator.connect(gain);
+      gain.connect(gainNodeRef.current);
+      
+      console.log(`Created tone: ${frequency}Hz at ${gainValue} volume`);
+      return { oscillator, gain };
+    } catch (error) {
+      console.error('Error creating audio tone:', error);
+      return null;
+    }
   }, []);
 
-  const startBackgroundMusic = useCallback(() => {
+  const startBackgroundMusic = useCallback(async () => {
     if (isPlaying) return;
     
-    initAudioContext();
-    if (!audioContextRef.current) return;
+    console.log('Starting background music...');
+    await initAudioContext();
+    if (!audioContextRef.current) {
+      console.error('Failed to create audio context');
+      return;
+    }
+    
+    console.log('Audio context state:', audioContextRef.current.state);
 
     // Create a melodic progression with chord changes
     const playMelody = () => {
@@ -79,11 +99,15 @@ export function useBackgroundMusic() {
         const melodyNote = melodyNotes[chordIndex];
 
         // Play chord tones
+        console.log('Playing chord:', currentChord);
         currentChord.forEach(note => {
           const audioTone = createAmbientTone(note.freq, note.gain, 'sine');
           if (audioTone) {
+            console.log('Starting oscillator for frequency:', note.freq);
             audioTone.oscillator.start();
             oscillatorsRef.current.push(audioTone.oscillator);
+          } else {
+            console.error('Failed to create audio tone for frequency:', note.freq);
           }
         });
 
