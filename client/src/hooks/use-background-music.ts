@@ -7,7 +7,12 @@ export function useBackgroundMusic() {
   const [isMuted, setIsMuted] = useState(true);
 
   const createNote = useCallback((freq: number, duration: number, volume: number) => {
-    if (!audioContextRef.current || !gainNodeRef.current) return;
+    if (!audioContextRef.current || !gainNodeRef.current) {
+      console.log('Audio context or gain node not available');
+      return;
+    }
+
+    console.log(`Creating note: ${freq}Hz, duration: ${duration}s, volume: ${volume}`);
 
     const osc = audioContextRef.current.createOscillator();
     const gain = audioContextRef.current.createGain();
@@ -61,23 +66,45 @@ export function useBackgroundMusic() {
   const startMusic = useCallback(async () => {
     if (!isMuted && !intervalRef.current) {
       try {
+        console.log('Starting music system...');
+        
         // Create audio context
         audioContextRef.current = new AudioContext();
+        console.log('Audio context state:', audioContextRef.current.state);
+        
         if (audioContextRef.current.state === 'suspended') {
           await audioContextRef.current.resume();
+          console.log('Audio context resumed, new state:', audioContextRef.current.state);
         }
 
         // Create master gain
         gainNodeRef.current = audioContextRef.current.createGain();
         gainNodeRef.current.gain.value = 1;
         gainNodeRef.current.connect(audioContextRef.current.destination);
+        console.log('Master gain created and connected');
 
-        // Start playing melody
-        playMelody();
+        // Test with a loud, simple beep first
+        const testOsc = audioContextRef.current.createOscillator();
+        const testGain = audioContextRef.current.createGain();
+        testOsc.frequency.value = 440;
+        testOsc.type = 'sine';
+        testGain.gain.value = 0.3; // Much louder for testing
+        
+        testOsc.connect(testGain);
+        testGain.connect(audioContextRef.current.destination); // Direct connection
+        testOsc.start();
+        testOsc.stop(audioContextRef.current.currentTime + 1);
+        console.log('Loud test beep played directly to destination');
+
+        // Start playing melody after test beep
+        setTimeout(() => {
+          playMelody();
+        }, 1000);
 
         // Schedule repeating melody every 10 seconds
         intervalRef.current = setInterval(() => {
           if (!isMuted) {
+            console.log('Playing scheduled melody...');
             playMelody();
           }
         }, 10000);
@@ -103,12 +130,16 @@ export function useBackgroundMusic() {
   }, []);
 
   const toggleMute = useCallback(async () => {
+    console.log('Toggle mute clicked, current state:', isMuted ? 'muted' : 'unmuted');
+    
     if (isMuted) {
       // Unmute and start music
+      console.log('Unmuting and starting music...');
       setIsMuted(false);
       setTimeout(() => startMusic(), 100);
     } else {
       // Mute and stop music
+      console.log('Muting and stopping music...');
       setIsMuted(true);
       stopMusic();
     }
