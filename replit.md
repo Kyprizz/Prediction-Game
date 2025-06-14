@@ -129,3 +129,4 @@ Preferred communication style: Simple, everyday language.
 - June 13, 2025: Added "Join Existing Game" feature allowing players to enter game URLs or IDs to join sessions
 - June 13, 2025: Implemented intelligent session cleanup (7-minute timeout when all players offline) with URL recycling
 - June 13, 2025: Fixed mobile header layout with responsive "Share Link" button positioning
+- June 14, 2025: Added emoji reaction system with 10 emoji options, floating animations, and unique sound effects for each emoji

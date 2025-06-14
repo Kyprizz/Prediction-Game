@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { EmojiReaction } from '@shared/schema';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useEmojiSounds } from '@/hooks/use-emoji-sounds';
 
 interface EmojiReactionsProps {
   onSendEmoji: (emoji: string, x: number, y: number) => void;
@@ -13,6 +14,7 @@ const EMOJI_OPTIONS = ['👍', '👎', '😂', '😮', '😢', '😡', '🎉', '
 export default function EmojiReactions({ onSendEmoji, reactions }: EmojiReactionsProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [visibleReactions, setVisibleReactions] = useState<EmojiReaction[]>([]);
+  const { playEmojiSound } = useEmojiSounds();
 
   // Handle incoming reactions
   useEffect(() => {
@@ -20,29 +22,29 @@ export default function EmojiReactions({ onSendEmoji, reactions }: EmojiReaction
       if (!visibleReactions.find(r => r.id === reaction.id)) {
         setVisibleReactions(prev => [...prev, reaction]);
         
+        // Play sound for received emoji (softer volume)
+        playEmojiSound(reaction.emoji);
+        
         // Remove reaction after animation
         setTimeout(() => {
           setVisibleReactions(prev => prev.filter(r => r.id !== reaction.id));
         }, 3000);
       }
     });
-  }, [reactions]);
+  }, [reactions, visibleReactions, playEmojiSound]);
 
   const handleEmojiClick = (emoji: string, event: React.MouseEvent) => {
     const rect = (event.target as HTMLElement).getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
     
+    playEmojiSound(emoji);
     onSendEmoji(emoji, x, y);
     setShowPicker(false);
   };
 
-  const handleQuickEmoji = (event: React.MouseEvent) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-    
-    onSendEmoji('👍', x, y);
+  const handleTogglePicker = () => {
+    setShowPicker(!showPicker);
   };
 
   return (
@@ -85,27 +87,15 @@ export default function EmojiReactions({ onSendEmoji, reactions }: EmojiReaction
           </div>
         )}
         
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            className="rounded-full h-10 w-10 p-0 text-lg"
-            onClick={handleQuickEmoji}
-            title="Quick thumbs up"
-          >
-            👍
-          </Button>
-          
-          <Button
-            variant="secondary"
-            size="sm"
-            className="rounded-full h-10 w-10 p-0 text-lg"
-            onClick={() => setShowPicker(!showPicker)}
-            title="More emojis"
-          >
-            😊
-          </Button>
-        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="rounded-full h-12 w-12 p-0 text-lg shadow-lg"
+          onClick={handleTogglePicker}
+          title="Send emoji reaction"
+        >
+          😊
+        </Button>
       </div>
 
 
