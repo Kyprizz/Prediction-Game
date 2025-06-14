@@ -33,7 +33,8 @@ export function useBackgroundMusic() {
   }, []);
 
   const playMelody = useCallback(() => {
-    if (!audioContextRef.current || isMuted) return;
+    console.log('playMelody called, audioContext:', !!audioContextRef.current, 'gainNode:', !!gainNodeRef.current);
+    if (!audioContextRef.current) return;
 
     // Happy chord progression: C - G - Am - F
     const chords = [
@@ -170,10 +171,37 @@ export function useBackgroundMusic() {
         testOsc.stop(audioContextRef.current.currentTime + 1);
         console.log('Loud test beep played directly to destination');
 
-        // Start melody immediately after test beep
+        // Start simple melody immediately after test beep
         setTimeout(() => {
-          console.log('Starting melody after test beep...');
-          playMelody();
+          console.log('Starting simple melody...');
+          
+          // Create simple repeating notes directly
+          const playSimpleNote = (freq: number, startDelay: number) => {
+            setTimeout(() => {
+              if (audioContextRef.current && gainNodeRef.current) {
+                const osc = audioContextRef.current.createOscillator();
+                const gain = audioContextRef.current.createGain();
+                
+                osc.frequency.value = freq;
+                osc.type = 'sine';
+                gain.gain.value = 0.15;
+                
+                osc.connect(gain);
+                gain.connect(audioContextRef.current.destination);
+                
+                osc.start();
+                osc.stop(audioContextRef.current.currentTime + 1);
+                console.log(`Playing note: ${freq}Hz`);
+              }
+            }, startDelay);
+          };
+          
+          // Play simple C major chord progression
+          playSimpleNote(261.63, 0);    // C
+          playSimpleNote(329.63, 500);  // E
+          playSimpleNote(392.00, 1000); // G
+          playSimpleNote(523.25, 1500); // C high
+          
         }, 1500);
 
         // Schedule repeating melody every 10 seconds
