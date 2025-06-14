@@ -72,6 +72,7 @@ export default function Game() {
           ).join(' | ');
           addLogMessage(`🃏 Cards revealed: ${cardsRevealed}`);
           addLogMessage(`🏆 ${message.data.winner.name} wins the special round!`);
+          playTrickWinSound();
           
           // Show trick display for special round
           setCurrentTrick(message.data.cards.map((entry: any) => ({
@@ -117,10 +118,12 @@ export default function Game() {
         break;
       case 'roundEnded':
         addLogMessage('📊 Round ended - scores updated');
+        playRoundEndSound();
         break;
       case 'gameEnded':
         setShowWinnerModal(true);
         addLogMessage(`🎉 ${message.data.winner.name} wins the game!`);
+        playGameEndSound();
         break;
       case 'playerJoined':
         addLogMessage(`👋 Player joined`);

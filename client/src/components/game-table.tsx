@@ -73,11 +73,22 @@ export default function GameTable({ gameState, currentPlayer, onPlayCard }: Game
               </h3>
               {gameState.gamePhase === 'playing' && (
                 <div className="mt-2">
-                  <p className="text-sm text-slate-300">
+                  <div className={`px-4 py-2 rounded-lg font-semibold ${
+                    gameState.players[gameState.currentPlayerIndex]?.id === currentPlayer?.id 
+                      ? "bg-green-600 text-white animate-pulse" 
+                      : "bg-blue-600/80 text-white"
+                  }`}>
                     {gameState.players[gameState.currentPlayerIndex]?.id === currentPlayer?.id 
-                      ? "It's your turn to play" 
-                      : `${gameState.players[gameState.currentPlayerIndex]?.name}'s turn`}
-                  </p>
+                      ? "🎯 It's your turn!" 
+                      : `⏳ ${gameState.players[gameState.currentPlayerIndex]?.name}'s turn`}
+                  </div>
+                </div>
+              )}
+              {gameState.gamePhase === 'predicting' && (
+                <div className="mt-2">
+                  <div className="px-4 py-2 rounded-lg bg-purple-600/80 text-white font-semibold">
+                    📊 Making Predictions
+                  </div>
                 </div>
               )}
             </div>
