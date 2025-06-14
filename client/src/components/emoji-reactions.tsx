@@ -15,12 +15,17 @@ export default function EmojiReactions({ onSendEmoji, reactions }: EmojiReaction
   const [showPicker, setShowPicker] = useState(false);
   const [visibleReactions, setVisibleReactions] = useState<EmojiReaction[]>([]);
   const { playEmojiSound } = useEmojiSounds();
-  const processedReactionsRef = useRef<Set<string>>(new Set());
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Handle incoming reactions - clear previous and show only new one
   useEffect(() => {
     if (reactions.length > 0) {
       const latestReaction = reactions[reactions.length - 1];
+      
+      // Clear any existing timeout to prevent interference
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
       
       // Clear previous reactions and show only the latest
       setVisibleReactions([latestReaction]);
@@ -29,11 +34,21 @@ export default function EmojiReactions({ onSendEmoji, reactions }: EmojiReaction
       playEmojiSound(latestReaction.emoji);
       
       // Remove reaction after animation
-      setTimeout(() => {
+      timeoutRef.current = setTimeout(() => {
         setVisibleReactions([]);
-      }, 2000); // Shorter duration for cleaner experience
+        timeoutRef.current = null;
+      }, 2000);
     }
   }, [reactions, playEmojiSound]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleEmojiClick = (emoji: string, event: React.MouseEvent) => {
     const rect = (event.target as HTMLElement).getBoundingClientRect();
