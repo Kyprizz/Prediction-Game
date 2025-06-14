@@ -99,33 +99,51 @@ export function useBackgroundMusic() {
         oscillatorsRef.current.push(osc);
       };
       
-      // Peaceful chord progression: Am - F - C - G (relaxing and common)
+      // Happy chord progression: C - Am - F - G (uplifting and bright)
       const chordProgression = [
-        // Am chord (A-C-E)
-        { notes: [220.00, 261.63, 329.63], time: 0, duration: 4 },
-        // F chord (F-A-C)
-        { notes: [174.61, 220.00, 261.63], time: 4, duration: 4 },
-        // C chord (C-E-G)
-        { notes: [261.63, 329.63, 392.00], time: 8, duration: 4 },
-        // G chord (G-B-D)
-        { notes: [196.00, 246.94, 293.66], time: 12, duration: 4 },
+        // C chord (C-E-G) - bright and happy
+        { notes: [261.63, 329.63, 392.00], time: 0, duration: 3 },
+        // Am chord (A-C-E) - gentle contrast
+        { notes: [220.00, 261.63, 329.63], time: 3, duration: 3 },
+        // F chord (F-A-C) - warm
+        { notes: [174.61, 220.00, 261.63], time: 6, duration: 3 },
+        // G chord (G-B-D) - resolution, leading back to C
+        { notes: [196.00, 246.94, 293.66], time: 9, duration: 3 },
       ];
       
       const now = audioContext.currentTime;
       
-      // Play chord progression
+      // Play chord progression with more energy
       chordProgression.forEach(chord => {
         chord.notes.forEach((freq, index) => {
-          createAmbientNote(freq, now + chord.time, chord.duration, 0.015, 'triangle');
-          // Add subtle octave harmonics
-          createAmbientNote(freq * 2, now + chord.time + 0.2, chord.duration - 0.4, 0.008, 'sine');
+          createAmbientNote(freq, now + chord.time, chord.duration, 0.02, 'triangle');
+          // Add brighter octave harmonics for energy
+          createAmbientNote(freq * 2, now + chord.time + 0.1, chord.duration - 0.2, 0.012, 'sine');
+          // Add fifth harmonics for richness
+          createAmbientNote(freq * 1.5, now + chord.time + 0.3, chord.duration - 0.6, 0.008, 'sine');
         });
       });
       
-      // Add gentle bass notes
-      const bassNotes = [110, 87.31, 130.81, 98]; // A2, F2, C3, G2
+      // Add rhythmic bass notes (happier progression)
+      const bassNotes = [130.81, 110, 87.31, 98]; // C2, A1, F1, G1
       bassNotes.forEach((freq, index) => {
-        createAmbientNote(freq, now + index * 4, 4, 0.02, 'sine');
+        createAmbientNote(freq, now + index * 3, 3, 0.025, 'sine');
+      });
+      
+      // Add gentle melody line for more energy
+      const melodyNotes = [
+        { freq: 523.25, time: 0.5, duration: 1.5 }, // C5
+        { freq: 587.33, time: 2, duration: 1 },     // D5
+        { freq: 659.25, time: 3.5, duration: 1.5 }, // E5
+        { freq: 698.46, time: 5, duration: 1 },     // F5
+        { freq: 783.99, time: 6.5, duration: 1.5 }, // G5
+        { freq: 880.00, time: 8, duration: 1 },     // A5
+        { freq: 987.77, time: 9.5, duration: 1.5 }, // B5
+        { freq: 1046.50, time: 11, duration: 1 },   // C6
+      ];
+      
+      melodyNotes.forEach(note => {
+        createAmbientNote(note.freq, now + note.time, note.duration, 0.008, 'sine');
       });
       
       // Schedule the next cycle
@@ -134,22 +152,30 @@ export function useBackgroundMusic() {
           if (isPlaying && audioContextRef.current && gainNodeRef.current) {
             const nextNow = audioContextRef.current.currentTime;
             
-            // Play chord progression
+            // Play chord progression with more energy
             chordProgression.forEach(chord => {
               chord.notes.forEach((freq, index) => {
-                createAmbientNote(freq, nextNow + chord.time, chord.duration, 0.015, 'triangle');
-                createAmbientNote(freq * 2, nextNow + chord.time + 0.2, chord.duration - 0.4, 0.008, 'sine');
+                createAmbientNote(freq, nextNow + chord.time, chord.duration, 0.02, 'triangle');
+                // Add brighter octave harmonics for energy
+                createAmbientNote(freq * 2, nextNow + chord.time + 0.1, chord.duration - 0.2, 0.012, 'sine');
+                // Add fifth harmonics for richness
+                createAmbientNote(freq * 1.5, nextNow + chord.time + 0.3, chord.duration - 0.6, 0.008, 'sine');
               });
             });
             
-            // Add bass notes
+            // Add rhythmic bass notes
             bassNotes.forEach((freq, index) => {
-              createAmbientNote(freq, nextNow + index * 4, 4, 0.02, 'sine');
+              createAmbientNote(freq, nextNow + index * 3, 3, 0.025, 'sine');
+            });
+            
+            // Add gentle melody line for more energy
+            melodyNotes.forEach(note => {
+              createAmbientNote(note.freq, nextNow + note.time, note.duration, 0.008, 'sine');
             });
             
             scheduleNextCycle();
           }
-        }, 16000); // Repeat every 16 seconds
+        }, 12000); // Repeat every 12 seconds to match progression
         
         // Store timer reference for cleanup
         (audioContextRef.current as any).cycleTimer = timer;
