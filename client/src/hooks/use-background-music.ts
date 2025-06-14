@@ -45,83 +45,56 @@ export function useBackgroundMusic() {
     if (isPlaying) return;
     
     await initAudioContext();
-    if (!audioContextRef.current) return;
+    if (!audioContextRef.current || !gainNodeRef.current) return;
 
-    // Simple, reliable melodic background music
-    const melodicNotes = [
-      261.63, // C4
-      293.66, // D4
-      329.63, // E4
-      349.23, // F4
-      392.00, // G4
-      440.00, // A4
-      493.88, // B4
-      523.25, // C5
-    ];
+    // Clear any existing oscillators
+    oscillatorsRef.current.forEach(osc => {
+      try { osc.stop(); } catch (e) {}
+    });
+    oscillatorsRef.current = [];
 
-    let noteIndex = 0;
-    
-    const playNextNote = () => {
+    // Play a continuous gentle melody
+    const playMelody = () => {
       if (!audioContextRef.current || !isPlaying) return;
 
-      const frequency = melodicNotes[noteIndex];
-      const tone = createAmbientTone(frequency, 0.15, 'triangle');
+      // Create a simple, pleasant tone
+      const osc = audioContextRef.current.createOscillator();
+      const gain = audioContextRef.current.createGain();
       
-      if (tone) {
-        // Add gentle envelope
-        const now = audioContextRef.current.currentTime;
-        tone.gain.gain.setValueAtTime(0, now);
-        tone.gain.gain.linearRampToValueAtTime(0.15, now + 0.2);
-        tone.gain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
-        
-        tone.oscillator.start();
-        tone.oscillator.stop(now + 2);
-        
-        oscillatorsRef.current.push(tone.oscillator);
-      }
-
-      // Add harmony note (third above)
-      const harmonyFreq = melodicNotes[(noteIndex + 2) % melodicNotes.length];
-      const harmony = createAmbientTone(harmonyFreq, 0.08, 'sine');
+      osc.frequency.value = 440; // A4
+      osc.type = 'sine';
+      gain.gain.value = 0.1;
       
-      if (harmony) {
-        const now = audioContextRef.current.currentTime;
-        harmony.gain.gain.setValueAtTime(0, now);
-        harmony.gain.gain.linearRampToValueAtTime(0.08, now + 0.3);
-        harmony.gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+      osc.connect(gain);
+      gain.connect(gainNodeRef.current!);
+      
+      osc.start();
+      oscillatorsRef.current.push(osc);
+      
+      // Add a second harmony tone
+      setTimeout(() => {
+        if (!audioContextRef.current || !isPlaying) return;
         
-        harmony.oscillator.start();
-        harmony.oscillator.stop(now + 1.8);
+        const osc2 = audioContextRef.current.createOscillator();
+        const gain2 = audioContextRef.current.createGain();
         
-        oscillatorsRef.current.push(harmony.oscillator);
-      }
-
-      noteIndex = (noteIndex + 1) % melodicNotes.length;
+        osc2.frequency.value = 523.25; // C5
+        osc2.type = 'triangle';
+        gain2.gain.value = 0.07;
+        
+        osc2.connect(gain2);
+        gain2.connect(gainNodeRef.current!);
+        
+        osc2.start();
+        oscillatorsRef.current.push(osc2);
+      }, 1000);
     };
 
-    // Start first note
-    playNextNote();
-    
-    // Continue playing notes every 2 seconds
-    const noteTimer = setInterval(() => {
-      if (!isPlaying) {
-        clearInterval(noteTimer);
-        return;
-      }
-      playNextNote();
-    }, 2000);
-
-    (oscillatorsRef.current as any).noteTimer = noteTimer;
+    playMelody();
     setIsPlaying(true);
-  }, [isPlaying, initAudioContext, createAmbientTone]);
+  }, [isPlaying, initAudioContext]);
 
   const stopBackgroundMusic = useCallback(() => {
-    // Clear note timer if it exists
-    if ((oscillatorsRef.current as any).noteTimer) {
-      clearInterval((oscillatorsRef.current as any).noteTimer);
-      (oscillatorsRef.current as any).noteTimer = null;
-    }
-    
     oscillatorsRef.current.forEach(osc => {
       try {
         osc.stop();
