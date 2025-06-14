@@ -135,3 +135,4 @@ Preferred communication style: Simple, everyday language.
 - June 14, 2025: Added card animation effects with smooth hover, click, and trick display animations using custom CSS keyframes
 - June 14, 2025: Implemented procedurally generated background music system with volume controls - completely copyright-free using Web Audio API synthesis
 - June 14, 2025: Enhanced background music to full melodic system with chord progressions (C-Am-F-G), layered harmonies, vibrato effects, and natural note envelopes
+- June 14, 2025: Replaced harsh oscillator tones with gentle C major scale melody - soft piano-like notes with smooth envelopes and very low volume for pleasant ambiance

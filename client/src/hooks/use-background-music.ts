@@ -63,33 +63,64 @@ export function useBackgroundMusic() {
       // Store the audio context
       audioContextRef.current = audioContext;
 
-      // Create main tone
-      const osc1 = audioContext.createOscillator();
-      const gain1 = audioContext.createGain();
+      // Create a gentle, melodic background music
+      const createMelodyNote = (freq: number, startTime: number, duration: number, volume: number) => {
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        
+        // Gentle envelope for smooth note transitions
+        gain.gain.setValueAtTime(0, startTime);
+        gain.gain.linearRampToValueAtTime(volume, startTime + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration - 0.1);
+        
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+        
+        oscillatorsRef.current.push(osc);
+      };
       
-      osc1.frequency.value = 440; // A4
-      osc1.type = 'sine';
-      gain1.gain.value = 0.1;
+      // Gentle melody: C Major scale with harmonies
+      const melody = [
+        { freq: 261.63, time: 0 },    // C4
+        { freq: 293.66, time: 2 },    // D4
+        { freq: 329.63, time: 4 },    // E4
+        { freq: 349.23, time: 6 },    // F4
+        { freq: 392.00, time: 8 },    // G4
+        { freq: 440.00, time: 10 },   // A4
+        { freq: 493.88, time: 12 },   // B4
+        { freq: 523.25, time: 14 },   // C5
+      ];
       
-      osc1.connect(gain1);
-      gain1.connect(audioContext.destination);
+      const now = audioContext.currentTime;
       
-      osc1.start();
-      oscillatorsRef.current.push(osc1);
+      // Play melody notes
+      melody.forEach(note => {
+        createMelodyNote(note.freq, now + note.time, 3, 0.03);
+        // Add gentle harmony (third above)
+        createMelodyNote(note.freq * 1.25, now + note.time + 0.5, 2.5, 0.02);
+      });
       
-      // Create harmony tone
-      const osc2 = audioContext.createOscillator();
-      const gain2 = audioContext.createGain();
+      // Schedule the next cycle
+      const scheduleNextCycle = () => {
+        setTimeout(() => {
+          if (isPlaying && audioContextRef.current) {
+            const nextNow = audioContextRef.current.currentTime;
+            melody.forEach(note => {
+              createMelodyNote(note.freq, nextNow + note.time, 3, 0.03);
+              createMelodyNote(note.freq * 1.25, nextNow + note.time + 0.5, 2.5, 0.02);
+            });
+            scheduleNextCycle();
+          }
+        }, 16000); // Repeat every 16 seconds
+      };
       
-      osc2.frequency.value = 523.25; // C5
-      osc2.type = 'triangle';
-      gain2.gain.value = 0.07;
-      
-      osc2.connect(gain2);
-      gain2.connect(audioContext.destination);
-      
-      osc2.start();
-      oscillatorsRef.current.push(osc2);
+      scheduleNextCycle();
       
       setIsPlaying(true);
       console.log('Background music started successfully');
