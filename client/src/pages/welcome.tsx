@@ -1,9 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export default function Welcome() {
+  const [gameUrl, setGameUrl] = useState('');
+  const [showJoinInput, setShowJoinInput] = useState(false);
+
   const createNewGame = () => {
     const newGameId = `game_${Date.now()}`;
     window.location.href = `?game=${newGameId}`;
+  };
+
+  const joinExistingGame = () => {
+    if (!gameUrl.trim()) return;
+    
+    try {
+      // Handle both full URLs and just game IDs
+      let gameId = '';
+      
+      if (gameUrl.includes('?game=')) {
+        // Full URL format
+        const url = new URL(gameUrl);
+        gameId = url.searchParams.get('game') || '';
+      } else if (gameUrl.startsWith('game_')) {
+        // Just the game ID
+        gameId = gameUrl;
+      } else {
+        // Try to extract game ID from the end of the URL
+        const match = gameUrl.match(/game_\d+/);
+        if (match) {
+          gameId = match[0];
+        }
+      }
+      
+      if (gameId && gameId.startsWith('game_')) {
+        window.location.href = `?game=${gameId}`;
+      } else {
+        alert('Invalid game URL or ID. Please make sure you have a valid game link or ID starting with "game_".');
+      }
+    } catch (error) {
+      alert('Invalid URL format. Please enter a valid game URL or game ID.');
+    }
   };
 
   return (
@@ -45,15 +82,65 @@ export default function Welcome() {
           </div>
         </div>
 
-        <button 
-          onClick={createNewGame}
-          className="bg-yellow-500 hover:bg-yellow-400 text-slate-900 font-bold text-xl px-12 py-4 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-2xl"
-        >
-          🎯 Create New Game
-        </button>
+        <div className="space-y-4">
+          <Button 
+            onClick={createNewGame}
+            className="bg-yellow-500 hover:bg-yellow-400 text-slate-900 font-bold text-xl px-12 py-4 h-auto rounded-lg transition-all duration-200 transform hover:scale-105 shadow-2xl w-full md:w-auto"
+          >
+            🎯 Create New Game
+          </Button>
+          
+          <div className="text-slate-400 text-sm">or</div>
+          
+          {!showJoinInput ? (
+            <Button 
+              onClick={() => setShowJoinInput(true)}
+              variant="outline"
+              className="border-yellow-500 text-yellow-500 hover:bg-yellow-500 hover:text-slate-900 font-bold text-xl px-12 py-4 h-auto rounded-lg transition-all duration-200 transform hover:scale-105 w-full md:w-auto"
+            >
+              🔗 Join Existing Game
+            </Button>
+          ) : (
+            <div className="bg-slate-800/80 backdrop-blur-sm rounded-lg p-6 border border-slate-700 max-w-md mx-auto">
+              <h3 className="text-white font-semibold mb-4">Enter Game URL</h3>
+              <div className="space-y-4">
+                <Input
+                  type="text"
+                  placeholder="Paste game URL or game ID (e.g., game_1234567890)"
+                  value={gameUrl}
+                  onChange={(e) => setGameUrl(e.target.value)}
+                  className="bg-slate-700 border-slate-600 text-white placeholder-slate-400"
+                  onKeyPress={(e) => e.key === 'Enter' && joinExistingGame()}
+                />
+                <div className="flex space-x-3">
+                  <Button 
+                    onClick={joinExistingGame}
+                    disabled={!gameUrl.trim()}
+                    className="bg-green-600 hover:bg-green-500 text-white font-semibold flex-1"
+                  >
+                    Join Game
+                  </Button>
+                  <Button 
+                    onClick={() => {
+                      setShowJoinInput(false);
+                      setGameUrl('');
+                    }}
+                    variant="outline"
+                    className="border-slate-600 text-slate-400 hover:bg-slate-700"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
         
         <p className="text-slate-400 mt-6 text-sm">
-          Create a game and share the link with up to 6 friends to start playing!
+          {!showJoinInput 
+            ? "Create a new game or join an existing one with a friend's link!"
+            : "Make sure you have a valid game URL from a friend"
+          }
         </p>
       </div>
     </div>

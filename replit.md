@@ -126,3 +126,4 @@ Preferred communication style: Simple, everyday language.
 - June 13, 2025: Improved final results table showing all players ranked by points and tricks won
 - June 13, 2025: Implemented mid-game join prevention - players cannot join after game starts
 - June 13, 2025: Added fullscreen mobile optimization for iOS and Android devices with PWA support
+- June 13, 2025: Added "Join Existing Game" feature allowing players to enter game URLs or IDs to join sessions
