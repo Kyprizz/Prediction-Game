@@ -121,3 +121,8 @@ Preferred communication style: Simple, everyday language.
 - June 13, 2025: Fixed turn order system - same player starts every trick within a round
 - June 13, 2025: Fixed round skipping issue with race condition protection
 - June 13, 2025: Added transitioning game phase to prevent duplicate round progression calls
+- June 13, 2025: Added comprehensive game sounds (card playing, trick wins, round/game endings)
+- June 13, 2025: Enhanced turn indicators with clear "It's your turn!" vs "Player X's turn" messaging
+- June 13, 2025: Improved final results table showing all players ranked by points and tricks won
+- June 13, 2025: Implemented mid-game join prevention - players cannot join after game starts
+- June 13, 2025: Added fullscreen mobile optimization for iOS and Android devices with PWA support
