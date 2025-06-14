@@ -162,6 +162,9 @@ export function useBackgroundMusic() {
       audioContextRef.current = null;
     }
     
+    // Clear gain node reference
+    gainNodeRef.current = null;
+    
     setIsPlaying(false);
   }, []);
 
