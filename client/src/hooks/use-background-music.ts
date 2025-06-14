@@ -158,59 +158,55 @@ export function useBackgroundMusic() {
         gainNodeRef.current.connect(audioContextRef.current.destination);
         console.log('Master gain created and connected');
 
-        // Test with a loud, simple beep first
-        const testOsc = audioContextRef.current.createOscillator();
-        const testGain = audioContextRef.current.createGain();
-        testOsc.frequency.value = 440;
-        testOsc.type = 'sine';
-        testGain.gain.value = 0.3; // Much louder for testing
+        // Start melody immediately - no test beep
+        console.log('Starting background melody...');
         
-        testOsc.connect(testGain);
-        testGain.connect(audioContextRef.current.destination); // Direct connection
-        testOsc.start();
-        testOsc.stop(audioContextRef.current.currentTime + 1);
-        console.log('Loud test beep played directly to destination');
-
-        // Start simple melody immediately after test beep
-        setTimeout(() => {
-          console.log('Starting simple melody...');
+        const playMelodySequence = () => {
+          if (!audioContextRef.current) return;
           
-          // Create simple repeating notes directly
-          const playSimpleNote = (freq: number, startDelay: number) => {
+          // Energetic melody sequence
+          const melodyNotes = [
+            { freq: 261.63, delay: 0 },    // C
+            { freq: 329.63, delay: 600 },  // E
+            { freq: 392.00, delay: 1200 }, // G
+            { freq:523.25, delay: 1800 }, // C high
+            { freq: 440.00, delay: 2400 }, // A
+            { freq: 349.23, delay: 3000 }, // F
+            { freq: 293.66, delay: 3600 }, // D
+            { freq: 261.63, delay: 4200 }, // C
+          ];
+          
+          melodyNotes.forEach(note => {
             setTimeout(() => {
-              if (audioContextRef.current && gainNodeRef.current) {
+              if (audioContextRef.current && !isMuted) {
                 const osc = audioContextRef.current.createOscillator();
                 const gain = audioContextRef.current.createGain();
                 
-                osc.frequency.value = freq;
+                osc.frequency.value = note.freq;
                 osc.type = 'sine';
-                gain.gain.value = 0.15;
+                gain.gain.value = 0.12;
                 
                 osc.connect(gain);
                 gain.connect(audioContextRef.current.destination);
                 
                 osc.start();
-                osc.stop(audioContextRef.current.currentTime + 1);
-                console.log(`Playing note: ${freq}Hz`);
+                osc.stop(audioContextRef.current.currentTime + 0.8);
+                console.log(`Playing melody note: ${note.freq}Hz`);
               }
-            }, startDelay);
-          };
-          
-          // Play simple C major chord progression
-          playSimpleNote(261.63, 0);    // C
-          playSimpleNote(329.63, 500);  // E
-          playSimpleNote(392.00, 1000); // G
-          playSimpleNote(523.25, 1500); // C high
-          
-        }, 1500);
+            }, note.delay);
+          });
+        };
+        
+        // Start first melody immediately
+        playMelodySequence();
 
-        // Schedule repeating melody every 10 seconds
+        // Schedule repeating melody every 5 seconds (after 8-note sequence completes)
         intervalRef.current = setInterval(() => {
           if (!isMuted && audioContextRef.current) {
             console.log('Playing scheduled melody...');
-            playMelody();
+            playMelodySequence();
           }
-        }, 10000);
+        }, 5000);
 
       } catch (error) {
         console.error('Failed to start music:', error);
