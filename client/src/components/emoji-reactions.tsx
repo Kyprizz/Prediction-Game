@@ -52,10 +52,10 @@ export default function EmojiReactions({ onSendEmoji, reactions }: EmojiReaction
         {visibleReactions.map((reaction) => (
           <div
             key={reaction.id}
-            className="absolute text-2xl animate-bounce"
+            className="absolute text-2xl"
             style={{
-              left: `${Math.min(Math.max(reaction.x, 20), window.innerWidth - 60)}px`,
-              top: `${Math.min(Math.max(reaction.y, 20), window.innerHeight - 60)}px`,
+              left: `${Math.min(Math.max(reaction.x - 30, 20), (typeof window !== 'undefined' ? window.innerWidth : 400) - 60)}px`,
+              top: `${Math.min(Math.max(reaction.y - 30, 20), (typeof window !== 'undefined' ? window.innerHeight : 600) - 60)}px`,
               animation: 'emojiFloat 3s ease-out forwards'
             }}
           >

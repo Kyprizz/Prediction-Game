@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useWebSocket } from '@/lib/websocket';
 import { useGameSounds } from '@/hooks/use-game-sounds';
-import type { GameState, Player, GameMessage } from '@shared/schema';
+import type { GameState, Player, GameMessage, EmojiReaction } from '@shared/schema';
 import GameHeader from '@/components/game-header';
 import GameTable from '@/components/game-table';
 import GameControls from '@/components/game-controls';
@@ -11,6 +11,7 @@ import WinnerModal from '@/components/winner-modal';
 import AdminPanel from '@/components/admin-panel';
 import NameEntryModal from '@/components/name-entry-modal';
 import TrickDisplay from '@/components/trick-display';
+import EmojiReactions from '@/components/emoji-reactions';
 
 export default function Game() {
   const [gameState, setGameState] = useState<GameState | null>(null);
@@ -23,6 +24,7 @@ export default function Game() {
   const [showTrickDisplay, setShowTrickDisplay] = useState(false);
   const [currentTrick, setCurrentTrick] = useState<any[]>([]);
   const [trickWinner, setTrickWinner] = useState<Player | null>(null);
+  const [emojiReactions, setEmojiReactions] = useState<EmojiReaction[]>([]);
   const hasJoinedRef = useRef(false);
 
   const { playCardSound, playTrickWinSound, playRoundEndSound, playGameEndSound } = useGameSounds();
@@ -138,6 +140,10 @@ export default function Game() {
           alert('This game has already started. You cannot join mid-game. Please wait for the next game or create a new one.');
         }
         break;
+      case 'emojiReaction':
+        const reaction = message.data as EmojiReaction;
+        setEmojiReactions(prev => [...prev, reaction]);
+        break;
     }
   };
 
@@ -206,6 +212,15 @@ export default function Game() {
         cardIndex
       });
     }
+  };
+
+  const handleSendEmoji = (emoji: string, x: number, y: number) => {
+    sendMessage({
+      type: 'emoji',
+      emoji,
+      x,
+      y
+    });
   };
 
   const handleNewGame = () => {
@@ -289,6 +304,11 @@ export default function Game() {
         trick={currentTrick}
         winner={trickWinner || undefined}
         isVisible={showTrickDisplay}
+      />
+
+      <EmojiReactions
+        onSendEmoji={handleSendEmoji}
+        reactions={emojiReactions}
       />
 
     </div>
