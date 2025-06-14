@@ -42,57 +42,62 @@ export function useBackgroundMusic() {
   }, []);
 
   const startBackgroundMusic = useCallback(async () => {
+    console.log('Starting background music...', isPlaying);
     if (isPlaying) return;
     
-    await initAudioContext();
-    if (!audioContextRef.current || !gainNodeRef.current) return;
-
-    // Clear any existing oscillators
-    oscillatorsRef.current.forEach(osc => {
-      try { osc.stop(); } catch (e) {}
-    });
-    oscillatorsRef.current = [];
-
-    // Play a continuous gentle melody
-    const playMelody = () => {
-      if (!audioContextRef.current || !isPlaying) return;
-
-      // Create a simple, pleasant tone
-      const osc = audioContextRef.current.createOscillator();
-      const gain = audioContextRef.current.createGain();
+    try {
+      // Create a fresh audio context like the working test beep
+      const audioContext = new AudioContext();
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+      }
       
-      osc.frequency.value = 440; // A4
-      osc.type = 'sine';
-      gain.gain.value = 0.1;
+      console.log('Audio context state:', audioContext.state);
       
-      osc.connect(gain);
-      gain.connect(gainNodeRef.current!);
+      // Clear any existing oscillators
+      oscillatorsRef.current.forEach(osc => {
+        try { osc.stop(); } catch (e) {}
+      });
+      oscillatorsRef.current = [];
       
-      osc.start();
-      oscillatorsRef.current.push(osc);
-      
-      // Add a second harmony tone
-      setTimeout(() => {
-        if (!audioContextRef.current || !isPlaying) return;
-        
-        const osc2 = audioContextRef.current.createOscillator();
-        const gain2 = audioContextRef.current.createGain();
-        
-        osc2.frequency.value = 523.25; // C5
-        osc2.type = 'triangle';
-        gain2.gain.value = 0.07;
-        
-        osc2.connect(gain2);
-        gain2.connect(gainNodeRef.current!);
-        
-        osc2.start();
-        oscillatorsRef.current.push(osc2);
-      }, 1000);
-    };
+      // Store the audio context
+      audioContextRef.current = audioContext;
 
-    playMelody();
-    setIsPlaying(true);
-  }, [isPlaying, initAudioContext]);
+      // Create main tone
+      const osc1 = audioContext.createOscillator();
+      const gain1 = audioContext.createGain();
+      
+      osc1.frequency.value = 440; // A4
+      osc1.type = 'sine';
+      gain1.gain.value = 0.1;
+      
+      osc1.connect(gain1);
+      gain1.connect(audioContext.destination);
+      
+      osc1.start();
+      oscillatorsRef.current.push(osc1);
+      
+      // Create harmony tone
+      const osc2 = audioContext.createOscillator();
+      const gain2 = audioContext.createGain();
+      
+      osc2.frequency.value = 523.25; // C5
+      osc2.type = 'triangle';
+      gain2.gain.value = 0.07;
+      
+      osc2.connect(gain2);
+      gain2.connect(audioContext.destination);
+      
+      osc2.start();
+      oscillatorsRef.current.push(osc2);
+      
+      setIsPlaying(true);
+      console.log('Background music started successfully');
+      
+    } catch (error) {
+      console.error('Failed to start background music:', error);
+    }
+  }, [isPlaying]);
 
   const stopBackgroundMusic = useCallback(() => {
     oscillatorsRef.current.forEach(osc => {
