@@ -497,6 +497,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
             break;
 
+          case 'chat':
+            if (sessionId && message.message && message.x !== undefined && message.y !== undefined) {
+              const session = activeSessions.get(sessionId);
+              if (session) {
+                const player = session.gameState.players.find(p => p.id === playerId);
+                if (player) {
+                  // Broadcast chat message to all players
+                  broadcastToSession(sessionId, {
+                    type: 'chatMessage',
+                    data: {
+                      id: `chat_${Date.now()}_${Math.random()}`,
+                      message: message.message,
+                      playerId: playerId,
+                      playerName: player.name,
+                      timestamp: Date.now(),
+                      x: message.x,
+                      y: message.y
+                    },
+                    timestamp: Date.now()
+                  });
+                }
+              }
+            }
+            break;
+
           case 'nextRound':
             if (sessionId) {
               const session = activeSessions.get(sessionId);

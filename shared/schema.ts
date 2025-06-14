@@ -74,8 +74,18 @@ export interface EmojiReaction {
   y: number;
 }
 
+export interface ChatMessage {
+  id: string;
+  message: string;
+  playerId: string;
+  playerName: string;
+  timestamp: number;
+  x: number;
+  y: number;
+}
+
 export interface GameMessage {
-  type: 'gameState' | 'playerJoined' | 'playerLeft' | 'gameStarted' | 'roundStarted' | 'cardPlayed' | 'trickWon' | 'roundEnded' | 'gameEnded' | 'predictionMade' | 'error' | 'specialRoundStarted' | 'playerTurnToPredictSpecial' | 'cardsRevealed' | 'specialRoundWinner' | 'playerTurnToPredict' | 'allPredictionsMade' | 'emojiReaction';
+  type: 'gameState' | 'playerJoined' | 'playerLeft' | 'gameStarted' | 'roundStarted' | 'cardPlayed' | 'trickWon' | 'roundEnded' | 'gameEnded' | 'predictionMade' | 'error' | 'specialRoundStarted' | 'playerTurnToPredictSpecial' | 'cardsRevealed' | 'specialRoundWinner' | 'playerTurnToPredict' | 'allPredictionsMade' | 'emojiReaction' | 'chatMessage';
   data: any;
   playerId?: string;
   timestamp: number;
