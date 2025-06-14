@@ -178,20 +178,24 @@ export function useBackgroundMusic() {
           
           melodyNotes.forEach(note => {
             setTimeout(() => {
-              if (audioContextRef.current && !isMuted) {
+              if (audioContextRef.current) {
+                console.log(`Attempting to play note: ${note.freq}Hz`);
                 const osc = audioContextRef.current.createOscillator();
                 const gain = audioContextRef.current.createGain();
                 
                 osc.frequency.value = note.freq;
                 osc.type = 'sine';
-                gain.gain.value = 0.12;
+                gain.gain.value = 0.15; // Increased volume
                 
                 osc.connect(gain);
                 gain.connect(audioContextRef.current.destination);
                 
-                osc.start();
-                osc.stop(audioContextRef.current.currentTime + 0.8);
-                console.log(`Playing melody note: ${note.freq}Hz`);
+                const now = audioContextRef.current.currentTime;
+                osc.start(now);
+                osc.stop(now + 0.8);
+                console.log(`Playing melody note: ${note.freq}Hz at time ${now}`);
+              } else {
+                console.log('Audio context not available for note:', note.freq);
               }
             }, note.delay);
           });
