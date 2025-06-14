@@ -147,7 +147,7 @@ export default function Game() {
         break;
       case 'chatMessage':
         const chatMsg = message.data as ChatMessage;
-        setChatMessages(prev => [...prev, chatMsg]);
+        setChatMessages([chatMsg]); // Only show the current message
         break;
     }
   };

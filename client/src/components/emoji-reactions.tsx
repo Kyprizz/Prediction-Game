@@ -45,22 +45,28 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
     });
   }, [reactions, playEmojiSound, visibleReactions]);
 
-  // Handle incoming chat messages - support multiple simultaneous messages
+  // Handle incoming chat messages - show current message and auto-cleanup
   useEffect(() => {
-    messages.forEach(message => {
-      if (!visibleMessages.find(m => m.id === message.id)) {
-        setVisibleMessages(prev => [...prev, message]);
-        
-        // Set timeout for this specific message (longer display time)
-        const timeout = setTimeout(() => {
-          setVisibleMessages(prev => prev.filter(m => m.id !== message.id));
-          messageTimeouts.current.delete(message.id);
-        }, 4000); // Messages display for 4 seconds
-        
-        messageTimeouts.current.set(message.id, timeout);
+    if (messages.length > 0) {
+      const latestMessage = messages[messages.length - 1];
+      
+      // Clear any existing timeout for this message
+      if (messageTimeouts.current.has(latestMessage.id)) {
+        clearTimeout(messageTimeouts.current.get(latestMessage.id)!);
       }
-    });
-  }, [messages, visibleMessages]);
+      
+      // Show only the latest message
+      setVisibleMessages([latestMessage]);
+      
+      // Set timeout for this specific message (longer display time)
+      const timeout = setTimeout(() => {
+        setVisibleMessages([]);
+        messageTimeouts.current.delete(latestMessage.id);
+      }, 4000); // Messages display for 4 seconds
+      
+      messageTimeouts.current.set(latestMessage.id, timeout);
+    }
+  }, [messages]);
 
   // Cleanup timeouts on unmount
   useEffect(() => {
