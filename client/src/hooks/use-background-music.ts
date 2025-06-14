@@ -62,9 +62,15 @@ export function useBackgroundMusic() {
       
       // Store the audio context
       audioContextRef.current = audioContext;
+      
+      // Create master gain node for volume control
+      const masterGain = audioContext.createGain();
+      masterGain.gain.value = volume;
+      masterGain.connect(audioContext.destination);
+      gainNodeRef.current = masterGain;
 
       // Create a gentle, melodic background music
-      const createMelodyNote = (freq: number, startTime: number, duration: number, volume: number) => {
+      const createMelodyNote = (freq: number, startTime: number, duration: number, noteVolume: number) => {
         const osc = audioContext.createOscillator();
         const gain = audioContext.createGain();
         
@@ -73,11 +79,11 @@ export function useBackgroundMusic() {
         
         // Gentle envelope for smooth note transitions
         gain.gain.setValueAtTime(0, startTime);
-        gain.gain.linearRampToValueAtTime(volume, startTime + 0.1);
+        gain.gain.linearRampToValueAtTime(noteVolume, startTime + 0.1);
         gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration - 0.1);
         
         osc.connect(gain);
-        gain.connect(audioContext.destination);
+        gain.connect(masterGain); // Connect to master gain instead of destination
         
         osc.start(startTime);
         osc.stop(startTime + duration);
@@ -99,25 +105,28 @@ export function useBackgroundMusic() {
       
       const now = audioContext.currentTime;
       
-      // Play melody notes
+      // Play melody notes with fixed volume (master gain controls overall volume)
       melody.forEach(note => {
-        createMelodyNote(note.freq, now + note.time, 3, 0.03);
+        createMelodyNote(note.freq, now + note.time, 3, 0.1);
         // Add gentle harmony (third above)
-        createMelodyNote(note.freq * 1.25, now + note.time + 0.5, 2.5, 0.02);
+        createMelodyNote(note.freq * 1.25, now + note.time + 0.5, 2.5, 0.07);
       });
       
-      // Schedule the next cycle
+      // Store the cycle timer so we can clear it
       const scheduleNextCycle = () => {
-        setTimeout(() => {
+        const timer = setTimeout(() => {
           if (isPlaying && audioContextRef.current) {
             const nextNow = audioContextRef.current.currentTime;
             melody.forEach(note => {
-              createMelodyNote(note.freq, nextNow + note.time, 3, 0.03);
-              createMelodyNote(note.freq * 1.25, nextNow + note.time + 0.5, 2.5, 0.02);
+              createMelodyNote(note.freq, nextNow + note.time, 3, 0.1);
+              createMelodyNote(note.freq * 1.25, nextNow + note.time + 0.5, 2.5, 0.07);
             });
             scheduleNextCycle();
           }
         }, 16000); // Repeat every 16 seconds
+        
+        // Store timer reference for cleanup
+        (audioContextRef.current as any).cycleTimer = timer;
       };
       
       scheduleNextCycle();
@@ -131,6 +140,13 @@ export function useBackgroundMusic() {
   }, [isPlaying]);
 
   const stopBackgroundMusic = useCallback(() => {
+    // Clear cycle timer
+    if (audioContextRef.current && (audioContextRef.current as any).cycleTimer) {
+      clearTimeout((audioContextRef.current as any).cycleTimer);
+      (audioContextRef.current as any).cycleTimer = null;
+    }
+    
+    // Stop all oscillators
     oscillatorsRef.current.forEach(osc => {
       try {
         osc.stop();
@@ -139,6 +155,13 @@ export function useBackgroundMusic() {
       }
     });
     oscillatorsRef.current = [];
+    
+    // Close audio context to prevent any lingering sounds
+    if (audioContextRef.current) {
+      audioContextRef.current.close();
+      audioContextRef.current = null;
+    }
+    
     setIsPlaying(false);
   }, []);
 
