@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useWebSocket } from '@/lib/websocket';
 import { useGameSounds } from '@/hooks/use-game-sounds';
+import MusicControls from '@/components/music-controls';
 import type { GameState, Player, GameMessage, EmojiReaction, ChatMessage } from '@shared/schema';
 import GameHeader from '@/components/game-header';
 import GameTable from '@/components/game-table';
