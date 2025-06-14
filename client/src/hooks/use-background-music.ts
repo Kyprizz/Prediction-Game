@@ -201,48 +201,54 @@ export function useBackgroundMusic() {
           });
         };
         
-        // Start first melody immediately
-        playMelodySequence();
-
-        // Schedule repeating melody every 5 seconds (after 8-note sequence completes)
-        intervalRef.current = setInterval(() => {
-          if (audioContextRef.current && !isMuted) {
-            console.log('Playing scheduled melody repeat...');
-            
-            // Recreate the melody sequence for each repeat
-            const melodyNotes = [
-              { freq: 261.63, delay: 0 },    // C
-              { freq: 329.63, delay: 600 },  // E
-              { freq: 392.00, delay: 1200 }, // G
-              { freq:523.25, delay: 1800 }, // C high
-              { freq: 440.00, delay: 2400 }, // A
-              { freq: 349.23, delay: 3000 }, // F
-              { freq: 293.66, delay: 3600 }, // D
-              { freq: 261.63, delay: 4200 }, // C
-            ];
-            
-            melodyNotes.forEach(note => {
-              setTimeout(() => {
-                if (audioContextRef.current && !isMuted) {
-                  console.log(`Repeat note: ${note.freq}Hz`);
-                  const osc = audioContextRef.current.createOscillator();
-                  const gain = audioContextRef.current.createGain();
-                  
-                  osc.frequency.value = note.freq;
-                  osc.type = 'sine';
-                  gain.gain.value = 0.15;
-                  
-                  osc.connect(gain);
-                  gain.connect(audioContextRef.current.destination);
-                  
-                  const now = audioContextRef.current.currentTime;
-                  osc.start(now);
-                  osc.stop(now + 0.8);
-                }
-              }, note.delay);
-            });
-          }
-        }, 5000);
+        // Create a continuous melody function
+        const playContinuousMelody = () => {
+          if (!audioContextRef.current) return;
+          
+          console.log('Playing continuous melody cycle...');
+          
+          // Smoother melody with shorter gaps
+          const melodyNotes = [
+            { freq: 261.63, delay: 0 },    // C
+            { freq: 329.63, delay: 400 },  // E
+            { freq: 392.00, delay: 800 },  // G
+            { freq: 523.25, delay: 1200 }, // C high
+            { freq: 440.00, delay: 1600 }, // A
+            { freq: 349.23, delay: 2000 }, // F
+            { freq: 293.66, delay: 2400 }, // D
+            { freq: 261.63, delay: 2800 }, // C
+          ];
+          
+          melodyNotes.forEach(note => {
+            setTimeout(() => {
+              if (audioContextRef.current) {
+                const osc = audioContextRef.current.createOscillator();
+                const gain = audioContextRef.current.createGain();
+                
+                osc.frequency.value = note.freq;
+                osc.type = 'sine';
+                gain.gain.value = 0.15;
+                
+                osc.connect(gain);
+                gain.connect(audioContextRef.current.destination);
+                
+                osc.start();
+                osc.stop(audioContextRef.current.currentTime + 0.6);
+                console.log(`Melody note: ${note.freq}Hz`);
+              }
+            }, note.delay);
+          });
+          
+          // Schedule next cycle after this one completes
+          setTimeout(() => {
+            if (!isMuted && audioContextRef.current) {
+              playContinuousMelody();
+            }
+          }, 3200); // After all notes finish
+        };
+        
+        // Start continuous melody
+        playContinuousMelody();
 
       } catch (error) {
         console.error('Failed to start music:', error);
