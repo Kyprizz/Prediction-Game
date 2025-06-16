@@ -183,12 +183,12 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
       <div className="fixed bottom-4 right-4 z-40">
         {showPicker && (
           <div className="mb-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg border max-w-xs w-80">
-            {/* Chat History */}
-            {allMessages.length > 0 && (
-              <div className="border-b border-gray-200 dark:border-gray-600">
-                <div className="px-3 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 rounded-t-lg">
-                  Chat History ({allMessages.length})
-                </div>
+            {/* Chat History - Always show section when picker is open */}
+            <div className="border-b border-gray-200 dark:border-gray-600">
+              <div className="px-3 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 rounded-t-lg">
+                Chat History ({allMessages.length})
+              </div>
+              {allMessages.length > 0 ? (
                 <div 
                   ref={historyScrollRef}
                   className="max-h-32 overflow-y-auto p-2 space-y-1"
@@ -212,8 +212,12 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="p-2 text-xs text-gray-500 dark:text-gray-400 italic">
+                  No messages yet. Send a message to start the conversation!
+                </div>
+              )}
+            </div>
             
             {/* Emoji Grid */}
             <div className="p-3">
