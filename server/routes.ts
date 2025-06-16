@@ -218,24 +218,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   // Restore chat history for reconnecting player
                   console.log(`Restoring chat history for ${player.name}: ${session.chatHistory.length} messages, ${session.emojiHistory.length} emojis`);
                   if (session.chatHistory.length > 0) {
-                    session.chatHistory.forEach(chatMessage => {
-                      ws.send(JSON.stringify({
-                        type: 'chatHistory',
-                        data: chatMessage,
-                        timestamp: Date.now()
-                      }));
-                    });
+                    ws.send(JSON.stringify({
+                      type: 'chatHistoryBatch',
+                      data: session.chatHistory,
+                      timestamp: Date.now()
+                    }));
                   }
                   
                   // Restore emoji history for reconnecting player  
                   if (session.emojiHistory.length > 0) {
-                    session.emojiHistory.forEach(emojiReaction => {
-                      ws.send(JSON.stringify({
-                        type: 'emojiHistory',
-                        data: emojiReaction,
-                        timestamp: Date.now()
-                      }));
-                    });
+                    ws.send(JSON.stringify({
+                      type: 'emojiHistoryBatch',
+                      data: session.emojiHistory,
+                      timestamp: Date.now()
+                    }));
                   }
                 } else if (session.gameState.players.length < 7 && session.gameState.gamePhase === 'waiting') {
                   // Add new player with custom name (only if game hasn't started)
@@ -258,27 +254,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   console.log(`Added new player: ${player.name} (${playerId})`);
                   console.log(`Total players now: ${session.gameState.players.length}`);
                   
-                  // Send existing chat history to new player
+                  // Send existing chat history to new player as batch
                   console.log(`Sending chat history to new player ${player.name}: ${session.chatHistory.length} messages, ${session.emojiHistory.length} emojis`);
                   if (session.chatHistory.length > 0) {
-                    session.chatHistory.forEach(chatMessage => {
-                      ws.send(JSON.stringify({
-                        type: 'chatHistory',
-                        data: chatMessage,
-                        timestamp: Date.now()
-                      }));
-                    });
+                    ws.send(JSON.stringify({
+                      type: 'chatHistoryBatch',
+                      data: session.chatHistory,
+                      timestamp: Date.now()
+                    }));
                   }
                   
                   // Send existing emoji history to new player
                   if (session.emojiHistory.length > 0) {
-                    session.emojiHistory.forEach(emojiReaction => {
-                      ws.send(JSON.stringify({
-                        type: 'emojiHistory',
-                        data: emojiReaction,
-                        timestamp: Date.now()
-                      }));
-                    });
+                    ws.send(JSON.stringify({
+                      type: 'emojiHistoryBatch',
+                      data: session.emojiHistory,
+                      timestamp: Date.now()
+                    }));
                   }
                   
                   broadcastToSession(sessionId, {

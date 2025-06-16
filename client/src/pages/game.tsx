@@ -175,31 +175,37 @@ export default function Game() {
           });
         }
         break;
-      case 'chatHistory':
-        const historicalChatMsg = message.data as ChatMessage;
-        console.log(`Received historical chat message: ${historicalChatMsg.message} from ${historicalChatMsg.playerName}`);
-        if (!processedMessageIds.current.has(historicalChatMsg.id)) {
-          processedMessageIds.current.add(historicalChatMsg.id);
+      case 'chatHistoryBatch':
+        const historicalMessages = message.data as ChatMessage[];
+        console.log(`Received batch of ${historicalMessages.length} historical chat messages`);
+        const newHistoricalMessages = historicalMessages.filter(msg => !processedMessageIds.current.has(msg.id));
+        
+        if (newHistoricalMessages.length > 0) {
+          newHistoricalMessages.forEach(msg => processedMessageIds.current.add(msg.id));
           
-          // Add to persistent array for history only (no floating animation)
+          // Add all historical messages to persistent array (no floating animations)
           setChatMessages(prev => {
-            const updated = [...prev, historicalChatMsg];
-            console.log(`Total chat messages: ${updated.length}`);
-            return updated;
+            const combined = [...prev, ...newHistoricalMessages];
+            const sorted = combined.sort((a, b) => a.timestamp - b.timestamp);
+            console.log(`Total chat messages after batch: ${sorted.length}`);
+            return sorted;
           });
         }
         break;
-      case 'emojiHistory':
-        const historicalEmoji = message.data as EmojiReaction;
-        console.log(`Received historical emoji reaction: ${historicalEmoji.emoji} from ${historicalEmoji.playerName}`);
-        if (!processedEmojiIds.current.has(historicalEmoji.id)) {
-          processedEmojiIds.current.add(historicalEmoji.id);
+      case 'emojiHistoryBatch':
+        const historicalEmojis = message.data as EmojiReaction[];
+        console.log(`Received batch of ${historicalEmojis.length} historical emoji reactions`);
+        const newHistoricalEmojis = historicalEmojis.filter(emoji => !processedEmojiIds.current.has(emoji.id));
+        
+        if (newHistoricalEmojis.length > 0) {
+          newHistoricalEmojis.forEach(emoji => processedEmojiIds.current.add(emoji.id));
           
-          // Add to persistent array for history only (no floating animation)
+          // Add all historical emojis to persistent array (no floating animations)
           setEmojiReactions(prev => {
-            const updated = [...prev, historicalEmoji];
-            console.log(`Total emoji reactions: ${updated.length}`);
-            return updated;
+            const combined = [...prev, ...newHistoricalEmojis];
+            const sorted = combined.sort((a, b) => a.timestamp - b.timestamp);
+            console.log(`Total emoji reactions after batch: ${sorted.length}`);
+            return sorted;
           });
         }
         break;
