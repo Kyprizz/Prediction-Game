@@ -27,10 +27,10 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
   const messageTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const historyScrollRef = useRef<HTMLDivElement>(null);
 
-  // Handle incoming reactions - process only new ones
+  // Handle incoming reactions - show floating version and play sound
   useEffect(() => {
     reactions.forEach(reaction => {
-      // Only process if not already in visible reactions and not already processed
+      // Show floating reaction if not already shown
       if (!visibleReactions.find(r => r.id === reaction.id) && 
           !reactionTimeouts.current.has(reaction.id)) {
         
@@ -39,7 +39,7 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
         // Play sound for the emoji
         playEmojiSound(reaction.emoji);
         
-        // Set timeout for this specific reaction (consistent 2 seconds)
+        // Set timeout for floating display (2 seconds)
         const timeout = setTimeout(() => {
           setVisibleReactions(prev => prev.filter(r => r.id !== reaction.id));
           reactionTimeouts.current.delete(reaction.id);
@@ -48,32 +48,37 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
         reactionTimeouts.current.set(reaction.id, timeout);
       }
     });
-  }, [reactions, playEmojiSound, visibleReactions]);
+  }, [reactions, playEmojiSound]);
 
-  // Handle incoming chat messages - process only new ones
+  // Handle incoming chat messages - add to persistent history and show floating version
   useEffect(() => {
     messages.forEach(message => {
-      // Add to persistent history if not already there
+      // Add to persistent history (now messages come from game component persistently)
       if (!allMessages.find(m => m.id === message.id)) {
-        setAllMessages(prev => [...prev, message].sort((a, b) => a.timestamp - b.timestamp));
+        console.log(`Adding message to persistent history: ${message.message} from ${message.playerName}`);
+        setAllMessages(prev => {
+          const updated = [...prev, message].sort((a, b) => a.timestamp - b.timestamp);
+          console.log(`Total messages in history: ${updated.length}`);
+          return updated;
+        });
       }
       
-      // Only process if not already in visible messages and not already processed
+      // Show floating message if not already shown
       if (!visibleMessages.find(m => m.id === message.id) && 
           !messageTimeouts.current.has(message.id)) {
         
         setVisibleMessages(prev => [...prev, message]);
         
-        // Set timeout for this specific message (consistent 4 seconds)
+        // Set timeout for floating display (4 seconds)
         const timeout = setTimeout(() => {
           setVisibleMessages(prev => prev.filter(m => m.id !== message.id));
           messageTimeouts.current.delete(message.id);
-        }, 4000); // Messages display for 4 seconds
+        }, 4000);
         
         messageTimeouts.current.set(message.id, timeout);
       }
     });
-  }, [messages, visibleMessages, allMessages]);
+  }, [messages]);
 
   // Auto-scroll to bottom when new messages arrive in history
   useEffect(() => {

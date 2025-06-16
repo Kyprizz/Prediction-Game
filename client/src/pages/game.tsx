@@ -149,32 +149,30 @@ export default function Game() {
         break;
       case 'emojiReaction':
         const reaction = message.data as EmojiReaction;
+        console.log(`Received emoji reaction: ${reaction.emoji} from ${reaction.playerName}`);
         if (!processedEmojiIds.current.has(reaction.id)) {
           processedEmojiIds.current.add(reaction.id);
           
-          // Add to temporary array that gets cleared immediately
-          setEmojiReactions([reaction]);
-          
-          // Clear the array after a brief moment to prevent re-processing
-          setTimeout(() => {
-            setEmojiReactions([]);
-            processedEmojiIds.current.delete(reaction.id);
-          }, 100);
+          // Add to persistent array for history
+          setEmojiReactions(prev => {
+            const updated = [...prev, reaction];
+            console.log(`Total emoji reactions: ${updated.length}`);
+            return updated;
+          });
         }
         break;
       case 'chatMessage':
         const chatMsg = message.data as ChatMessage;
+        console.log(`Received chat message: ${chatMsg.message} from ${chatMsg.playerName}`);
         if (!processedMessageIds.current.has(chatMsg.id)) {
           processedMessageIds.current.add(chatMsg.id);
           
-          // Add to temporary array that gets cleared immediately
-          setChatMessages([chatMsg]);
-          
-          // Clear the array after a brief moment to prevent re-processing
-          setTimeout(() => {
-            setChatMessages([]);
-            processedMessageIds.current.delete(chatMsg.id);
-          }, 100);
+          // Add to persistent array for history
+          setChatMessages(prev => {
+            const updated = [...prev, chatMsg];
+            console.log(`Total chat messages: ${updated.length}`);
+            return updated;
+          });
         }
         break;
     }
