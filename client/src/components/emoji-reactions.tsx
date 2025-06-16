@@ -21,9 +21,11 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
   const [messageText, setMessageText] = useState('');
   const [visibleReactions, setVisibleReactions] = useState<EmojiReaction[]>([]);
   const [visibleMessages, setVisibleMessages] = useState<ChatMessage[]>([]);
+  const [allMessages, setAllMessages] = useState<ChatMessage[]>([]);
   const { playEmojiSound } = useEmojiSounds();
   const reactionTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const messageTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
+  const historyScrollRef = useRef<HTMLDivElement>(null);
 
   // Handle incoming reactions - process only new ones
   useEffect(() => {
@@ -51,6 +53,11 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
   // Handle incoming chat messages - process only new ones
   useEffect(() => {
     messages.forEach(message => {
+      // Add to persistent history if not already there
+      if (!allMessages.find(m => m.id === message.id)) {
+        setAllMessages(prev => [...prev, message].sort((a, b) => a.timestamp - b.timestamp));
+      }
+      
       // Only process if not already in visible messages and not already processed
       if (!visibleMessages.find(m => m.id === message.id) && 
           !messageTimeouts.current.has(message.id)) {
@@ -66,7 +73,14 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
         messageTimeouts.current.set(message.id, timeout);
       }
     });
-  }, [messages, visibleMessages]);
+  }, [messages, visibleMessages, allMessages]);
+
+  // Auto-scroll to bottom when new messages arrive in history
+  useEffect(() => {
+    if (historyScrollRef.current && showPicker) {
+      historyScrollRef.current.scrollTop = historyScrollRef.current.scrollHeight;
+    }
+  }, [allMessages, showPicker]);
 
   // Cleanup timeouts on unmount
   useEffect(() => {
@@ -149,28 +163,63 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
       {/* Chat/Emoji Controls */}
       <div className="fixed bottom-4 right-4 z-40">
         {showPicker && (
-          <div className="mb-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-3 border">
-            <div className="grid grid-cols-5 gap-1 mb-2">
-              {EMOJI_OPTIONS.map((emoji) => (
-                <Button
-                  key={emoji}
-                  variant="ghost"
-                  size="sm"
-                  className="text-xl p-1 h-8 w-8"
-                  onClick={(e) => handleEmojiClick(emoji, e)}
+          <div className="mb-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg border max-w-xs w-80">
+            {/* Chat History */}
+            {allMessages.length > 0 && (
+              <div className="border-b border-gray-200 dark:border-gray-600">
+                <div className="px-3 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 rounded-t-lg">
+                  Chat History ({allMessages.length})
+                </div>
+                <div 
+                  ref={historyScrollRef}
+                  className="max-h-32 overflow-y-auto p-2 space-y-1"
                 >
-                  {emoji}
-                </Button>
-              ))}
+                  {allMessages.map((message) => (
+                    <div key={message.id} className="text-xs">
+                      <div className="flex items-start gap-1">
+                        <span className="font-medium text-blue-600 dark:text-blue-400 flex-shrink-0">
+                          {message.playerName}:
+                        </span>
+                        <span className="text-gray-700 dark:text-gray-200 break-words">
+                          {message.message}
+                        </span>
+                      </div>
+                      <div className="text-gray-400 text-[10px] ml-1">
+                        {new Date(message.timestamp).toLocaleTimeString([], { 
+                          hour: '2-digit', 
+                          minute: '2-digit' 
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {/* Emoji Grid */}
+            <div className="p-3">
+              <div className="grid grid-cols-5 gap-1 mb-2">
+                {EMOJI_OPTIONS.map((emoji) => (
+                  <Button
+                    key={emoji}
+                    variant="ghost"
+                    size="sm"
+                    className="text-xl p-1 h-8 w-8"
+                    onClick={(e) => handleEmojiClick(emoji, e)}
+                  >
+                    {emoji}
+                  </Button>
+                ))}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs"
+                onClick={handleMessageClick}
+              >
+                💬 Send Message
+              </Button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full text-xs"
-              onClick={handleMessageClick}
-            >
-              💬 Send Message
-            </Button>
           </div>
         )}
         
