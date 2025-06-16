@@ -148,3 +148,4 @@ Preferred communication style: Simple, everyday language.
 - June 16, 2025: Implemented persistent chat history for reconnecting players - all messages and emojis are restored when players rejoin after disconnection
 - June 16, 2025: Fixed chat message duplication issues by simplifying message handling logic - messages now appear once and display correctly in scrollable history
 - June 16, 2025: Fixed emoji duplication issues with proper deduplication logic and click debouncing - single emoji taps now send only one emoji reaction
+- June 16, 2025: Fixed historical message floating animation issue - new players only see historical messages in chat history section, not as floating animations on screen

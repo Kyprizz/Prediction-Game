@@ -175,6 +175,34 @@ export default function Game() {
           });
         }
         break;
+      case 'chatHistory':
+        const historicalChatMsg = message.data as ChatMessage;
+        console.log(`Received historical chat message: ${historicalChatMsg.message} from ${historicalChatMsg.playerName}`);
+        if (!processedMessageIds.current.has(historicalChatMsg.id)) {
+          processedMessageIds.current.add(historicalChatMsg.id);
+          
+          // Add to persistent array for history only (no floating animation)
+          setChatMessages(prev => {
+            const updated = [...prev, historicalChatMsg];
+            console.log(`Total chat messages: ${updated.length}`);
+            return updated;
+          });
+        }
+        break;
+      case 'emojiHistory':
+        const historicalEmoji = message.data as EmojiReaction;
+        console.log(`Received historical emoji reaction: ${historicalEmoji.emoji} from ${historicalEmoji.playerName}`);
+        if (!processedEmojiIds.current.has(historicalEmoji.id)) {
+          processedEmojiIds.current.add(historicalEmoji.id);
+          
+          // Add to persistent array for history only (no floating animation)
+          setEmojiReactions(prev => {
+            const updated = [...prev, historicalEmoji];
+            console.log(`Total emoji reactions: ${updated.length}`);
+            return updated;
+          });
+        }
+        break;
     }
   };
 

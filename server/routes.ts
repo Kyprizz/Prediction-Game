@@ -220,7 +220,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   if (session.chatHistory.length > 0) {
                     session.chatHistory.forEach(chatMessage => {
                       ws.send(JSON.stringify({
-                        type: 'chatMessage',
+                        type: 'chatHistory',
                         data: chatMessage,
                         timestamp: Date.now()
                       }));
@@ -231,7 +231,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   if (session.emojiHistory.length > 0) {
                     session.emojiHistory.forEach(emojiReaction => {
                       ws.send(JSON.stringify({
-                        type: 'emojiReaction',
+                        type: 'emojiHistory',
                         data: emojiReaction,
                         timestamp: Date.now()
                       }));
@@ -263,7 +263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   if (session.chatHistory.length > 0) {
                     session.chatHistory.forEach(chatMessage => {
                       ws.send(JSON.stringify({
-                        type: 'chatMessage',
+                        type: 'chatHistory',
                         data: chatMessage,
                         timestamp: Date.now()
                       }));
@@ -274,7 +274,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   if (session.emojiHistory.length > 0) {
                     session.emojiHistory.forEach(emojiReaction => {
                       ws.send(JSON.stringify({
-                        type: 'emojiReaction',
+                        type: 'emojiHistory',
                         data: emojiReaction,
                         timestamp: Date.now()
                       }));
