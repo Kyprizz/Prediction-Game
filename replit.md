@@ -142,3 +142,7 @@ Preferred communication style: Simple, everyday language.
 - June 14, 2025: Removed background music system completely - players prefer to focus on gameplay without distractions, keeping only essential game sound effects (card playing, emoji reactions, trick wins, round changes)
 - June 14, 2025: Enhanced player reconnection system - players can now rejoin ongoing games after losing connection by using the same game URL, maintaining their position and game state
 - June 14, 2025: Added connection status monitoring with visual indicator - players can see when they're online/offline/reconnecting, automatic rejoin on connection recovery, heartbeat system prevents silent disconnections
+- June 16, 2025: Fixed card visibility issues across all rounds with comprehensive game state broadcasts - players now see remaining cards after each play in all 14 rounds
+- June 16, 2025: Enhanced round progression logging to prevent round skipping and verify correct sequence [1,2,3,4,5,6,7,7,6,5,4,3,2,1]
+- June 16, 2025: Added scrollable chat history to emoji panel - shows all previous lobby messages with timestamps and player names
+- June 16, 2025: Implemented persistent chat history for reconnecting players - all messages and emojis are restored when players rejoin after disconnection

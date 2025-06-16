@@ -518,7 +518,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             break;
 
           case 'emoji':
-            if (sessionId && message.emoji && message.x !== undefined && message.y !== undefined) {
+            if (sessionId && playerId && message.emoji && message.x !== undefined && message.y !== undefined) {
               const session = activeSessions.get(sessionId);
               if (session) {
                 const player = session.gameState.players.find(p => p.id === playerId);
@@ -548,7 +548,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             break;
 
           case 'chat':
-            if (sessionId && message.message && message.x !== undefined && message.y !== undefined) {
+            if (sessionId && playerId && message.message && message.x !== undefined && message.y !== undefined) {
               const session = activeSessions.get(sessionId);
               if (session) {
                 const player = session.gameState.players.find(p => p.id === playerId);
