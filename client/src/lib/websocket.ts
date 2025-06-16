@@ -3,13 +3,33 @@ import type { GameMessage } from '@shared/schema';
 
 export function useWebSocket(onMessage: (message: GameMessage) => void) {
   const [isConnected, setIsConnected] = useState(false);
+  const [isReconnecting, setIsReconnecting] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
   const onMessageRef = useRef(onMessage);
   const connectingRef = useRef(false);
+  const heartbeatIntervalRef = useRef<NodeJS.Timeout>();
+  const lastHeartbeatRef = useRef<number>(Date.now());
   
   // Update the ref when the callback changes
   onMessageRef.current = onMessage;
+
+  const startHeartbeat = () => {
+    stopHeartbeat();
+    heartbeatIntervalRef.current = setInterval(() => {
+      if (socketRef.current?.readyState === WebSocket.OPEN) {
+        socketRef.current.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));
+        lastHeartbeatRef.current = Date.now();
+      }
+    }, 30000); // Send ping every 30 seconds
+  };
+
+  const stopHeartbeat = () => {
+    if (heartbeatIntervalRef.current) {
+      clearInterval(heartbeatIntervalRef.current);
+      heartbeatIntervalRef.current = undefined;
+    }
+  };
 
   const connect = () => {
     if (connectingRef.current || socketRef.current?.readyState === WebSocket.CONNECTING) {
@@ -27,8 +47,13 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
       socket.onopen = () => {
         console.log('WebSocket connected');
         setIsConnected(true);
+        setIsReconnecting(false);
         socketRef.current = socket;
         connectingRef.current = false;
+        lastHeartbeatRef.current = Date.now();
+        
+        // Start heartbeat to detect connection issues
+        startHeartbeat();
       };
       
       socket.onmessage = (event) => {
@@ -43,13 +68,15 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
       socket.onclose = () => {
         console.log('WebSocket disconnected');
         setIsConnected(false);
+        setIsReconnecting(true);
         socketRef.current = null;
         connectingRef.current = false;
+        stopHeartbeat();
         
-        // Attempt to reconnect after 3 seconds
+        // Attempt to reconnect after 2 seconds
         reconnectTimeoutRef.current = setTimeout(() => {
           connect();
-        }, 3000);
+        }, 2000);
       };
       
       socket.onerror = (error) => {
@@ -82,6 +109,7 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
     }
+    stopHeartbeat();
     if (socketRef.current) {
       socketRef.current.close();
     }
@@ -98,6 +126,7 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
   return {
     socket: socketRef.current,
     isConnected,
+    isReconnecting,
     sendMessage,
     disconnect
   };
