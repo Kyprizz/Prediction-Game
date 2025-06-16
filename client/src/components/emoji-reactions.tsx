@@ -27,23 +27,6 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
   const messageTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const historyScrollRef = useRef<HTMLDivElement>(null);
 
-  // Get game ID for localStorage key
-  const gameId = new URLSearchParams(window.location.search).get('game') || 'default';
-  
-  // Load chat history from localStorage on component mount
-  useEffect(() => {
-    const storedMessages = localStorage.getItem(`chatHistory_${gameId}`);
-    if (storedMessages) {
-      try {
-        const parsed = JSON.parse(storedMessages);
-        setAllMessages(parsed);
-        console.log(`Loaded ${parsed.length} messages from localStorage`);
-      } catch (error) {
-        console.error('Failed to parse stored chat history:', error);
-      }
-    }
-  }, [gameId]);
-
   // Handle incoming reactions - show floating version and play sound
   useEffect(() => {
     reactions.forEach(reaction => {
@@ -67,20 +50,20 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
     });
   }, [reactions, playEmojiSound]);
 
-  // Handle incoming chat messages - add to persistent history and localStorage
+  // Initialize from messages prop on component mount/reset
+  useEffect(() => {
+    if (messages.length > 0 && allMessages.length === 0) {
+      console.log(`Initializing chat history with ${messages.length} messages`);
+      setAllMessages(messages.sort((a, b) => a.timestamp - b.timestamp));
+    }
+  }, [messages, allMessages.length]);
+
+  // Handle incoming chat messages - simple approach like the original working version
   useEffect(() => {
     messages.forEach(message => {
+      // Add to persistent history
       if (!allMessages.find(m => m.id === message.id)) {
-        console.log(`Adding message to persistent history: ${message.message} from ${message.playerName}`);
-        setAllMessages(prev => {
-          const updated = [...prev, message].sort((a, b) => a.timestamp - b.timestamp);
-          
-          // Save to localStorage for persistence
-          localStorage.setItem(`chatHistory_${gameId}`, JSON.stringify(updated));
-          console.log(`Saved ${updated.length} messages to localStorage`);
-          
-          return updated;
-        });
+        setAllMessages(prev => [...prev, message].sort((a, b) => a.timestamp - b.timestamp));
       }
       
       // Show floating message if not already shown
@@ -98,7 +81,7 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
         messageTimeouts.current.set(message.id, timeout);
       }
     });
-  }, [messages, allMessages, gameId]);
+  }, [messages]);
 
   // Auto-scroll to bottom when new messages arrive in history
   useEffect(() => {
@@ -189,12 +172,12 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
       <div className="fixed bottom-4 right-4 z-40">
         {showPicker && (
           <div className="mb-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg border max-w-xs w-80">
-            {/* Chat History - Always show section if picker is open */}
-            <div className="border-b border-gray-200 dark:border-gray-600">
-              <div className="px-3 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 rounded-t-lg">
-                Chat History ({allMessages.length})
-              </div>
-              {allMessages.length > 0 ? (
+            {/* Chat History */}
+            {allMessages.length > 0 && (
+              <div className="border-b border-gray-200 dark:border-gray-600">
+                <div className="px-3 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 rounded-t-lg">
+                  Chat History ({allMessages.length})
+                </div>
                 <div 
                   ref={historyScrollRef}
                   className="max-h-32 overflow-y-auto p-2 space-y-1"
@@ -218,12 +201,8 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
                     </div>
                   ))}
                 </div>
-              ) : (
-                <div className="p-2 text-xs text-gray-500 dark:text-gray-400 italic">
-                  No messages yet. Send a message to start the conversation!
-                </div>
-              )}
-            </div>
+              </div>
+            )}
             
             {/* Emoji Grid */}
             <div className="p-3">
