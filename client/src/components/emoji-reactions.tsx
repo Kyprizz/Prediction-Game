@@ -27,6 +27,11 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
   const messageTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const historyScrollRef = useRef<HTMLDivElement>(null);
 
+  // Debug logging
+  useEffect(() => {
+    console.log(`EmojiReactions component - messages prop length: ${messages.length}, allMessages state: ${allMessages.length}`);
+  }, [messages, allMessages]);
+
   // Handle incoming reactions - show floating version and play sound
   useEffect(() => {
     reactions.forEach(reaction => {
