@@ -146,3 +146,4 @@ Preferred communication style: Simple, everyday language.
 - June 16, 2025: Enhanced round progression logging to prevent round skipping and verify correct sequence [1,2,3,4,5,6,7,7,6,5,4,3,2,1]
 - June 16, 2025: Added scrollable chat history to emoji panel - shows all previous lobby messages with timestamps and player names
 - June 16, 2025: Implemented persistent chat history for reconnecting players - all messages and emojis are restored when players rejoin after disconnection
+- June 16, 2025: Fixed chat message duplication issues by simplifying message handling logic - messages now appear once and display correctly in scrollable history

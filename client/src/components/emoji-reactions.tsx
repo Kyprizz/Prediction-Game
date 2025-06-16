@@ -50,26 +50,19 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
     });
   }, [reactions, playEmojiSound]);
 
-  // Initialize from messages prop on component mount/reset
+  // Simple message handling - use messages prop directly for history
+  const processedMessageIds = useRef<Set<string>>(new Set());
+  
   useEffect(() => {
-    if (messages.length > 0 && allMessages.length === 0) {
-      console.log(`Initializing chat history with ${messages.length} messages`);
-      setAllMessages(messages.sort((a, b) => a.timestamp - b.timestamp));
-    }
-  }, [messages, allMessages.length]);
-
-  // Handle incoming chat messages - simple approach like the original working version
-  useEffect(() => {
+    // Update persistent history with all messages from props
+    setAllMessages(messages.sort((a, b) => a.timestamp - b.timestamp));
+    
+    // Show floating versions of new messages only
     messages.forEach(message => {
-      // Add to persistent history
-      if (!allMessages.find(m => m.id === message.id)) {
-        setAllMessages(prev => [...prev, message].sort((a, b) => a.timestamp - b.timestamp));
-      }
-      
-      // Show floating message if not already shown
-      if (!visibleMessages.find(m => m.id === message.id) && 
+      if (!processedMessageIds.current.has(message.id) && 
           !messageTimeouts.current.has(message.id)) {
         
+        processedMessageIds.current.add(message.id);
         setVisibleMessages(prev => [...prev, message]);
         
         // Set timeout for floating display (4 seconds)
