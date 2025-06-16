@@ -141,3 +141,4 @@ Preferred communication style: Simple, everyday language.
 - June 14, 2025: Finalized background music system - removed test beep, created energetic 8-note melody sequence (C-E-G-C-A-F-D-C) that plays immediately on unmute and repeats every 5 seconds continuously
 - June 14, 2025: Removed background music system completely - players prefer to focus on gameplay without distractions, keeping only essential game sound effects (card playing, emoji reactions, trick wins, round changes)
 - June 14, 2025: Enhanced player reconnection system - players can now rejoin ongoing games after losing connection by using the same game URL, maintaining their position and game state
+- June 14, 2025: Added connection status monitoring with visual indicator - players can see when they're online/offline/reconnecting, automatic rejoin on connection recovery, heartbeat system prevents silent disconnections

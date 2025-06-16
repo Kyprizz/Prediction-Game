@@ -180,7 +180,7 @@ export default function Game() {
     }
   };
 
-  const { socket, isConnected, sendMessage } = useWebSocket(handleMessage);
+  const { socket, isConnected, isReconnecting, sendMessage } = useWebSocket(handleMessage);
 
   const handleNameSubmit = (name: string) => {
     setPlayerName(name);
@@ -218,6 +218,25 @@ export default function Game() {
       }
     }
   }, [isConnected, playerName]);
+
+  // Handle automatic rejoin on reconnection
+  useEffect(() => {
+    if (isConnected && hasJoinedRef.current && currentPlayer && !isReconnecting) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const gameId = urlParams.get('game');
+      
+      if (gameId && currentPlayer.id) {
+        // Automatically rejoin with existing player data
+        sendMessage({
+          type: 'joinGame',
+          gameId: gameId,
+          playerId: currentPlayer.id,
+          playerName: currentPlayer.name
+        });
+        addLogMessage(`Reconnected as ${currentPlayer.name}`);
+      }
+    }
+  }, [isConnected, isReconnecting, currentPlayer]);
 
   const handleStartGame = () => {
     sendMessage({ type: 'startGame' });
@@ -294,6 +313,7 @@ export default function Game() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-900 via-green-800 to-gray-900">
+      <ConnectionStatus isConnected={isConnected} isReconnecting={isReconnecting} />
       <GameHeader 
         currentRound={gameState?.currentRoundIndex || 0}
         totalRounds={gameState?.roundOrder.length || 14}
