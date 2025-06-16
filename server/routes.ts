@@ -258,6 +258,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   console.log(`Added new player: ${player.name} (${playerId})`);
                   console.log(`Total players now: ${session.gameState.players.length}`);
                   
+                  // Send existing chat history to new player
+                  console.log(`Sending chat history to new player ${player.name}: ${session.chatHistory.length} messages, ${session.emojiHistory.length} emojis`);
+                  if (session.chatHistory.length > 0) {
+                    session.chatHistory.forEach(chatMessage => {
+                      ws.send(JSON.stringify({
+                        type: 'chatMessage',
+                        data: chatMessage,
+                        timestamp: Date.now()
+                      }));
+                    });
+                  }
+                  
+                  // Send existing emoji history to new player
+                  if (session.emojiHistory.length > 0) {
+                    session.emojiHistory.forEach(emojiReaction => {
+                      ws.send(JSON.stringify({
+                        type: 'emojiReaction',
+                        data: emojiReaction,
+                        timestamp: Date.now()
+                      }));
+                    });
+                  }
+                  
                   broadcastToSession(sessionId, {
                     type: 'playerJoined',
                     data: { player: player },
