@@ -439,7 +439,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       timestamp: Date.now()
                     });
                     
-                    // Broadcast updated game state after card is played
+                    // Broadcast updated game state immediately after card is played
+                    console.log(`Card played by ${currentPlayer.name}, remaining cards: ${currentPlayer.hand.length}`);
                     broadcastToSession(sessionId, {
                       type: 'gameState',
                       data: session.gameState,
@@ -653,6 +654,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const winner = gameState.currentTrick[0].player;
     winner.wins++;
     
+    console.log(`Trick completed. Players' remaining cards:`, gameState.players.map(p => `${p.name}: ${p.hand.length} cards`));
+    
     // Show all cards played in this trick with player names
     broadcastToSession(gameState.id, {
       type: 'cardsRevealed',
@@ -665,6 +668,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         winner: winner,
         winnerName: winner.name
       },
+      timestamp: Date.now()
+    });
+    
+    // Immediately broadcast updated game state so players see their remaining cards
+    broadcastToSession(gameState.id, {
+      type: 'gameState',
+      data: gameState,
       timestamp: Date.now()
     });
     
@@ -690,6 +700,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gameState.currentPlayerIndex = gameState.startingPlayerIndex;
         gameState.gamePhase = 'playing';
         
+        // Broadcast updated game state again for next trick
         broadcastToSession(gameState.id, {
           type: 'gameState',
           data: gameState,
