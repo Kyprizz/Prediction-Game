@@ -63,6 +63,10 @@ setInterval(() => {
   
   // Clean up inactive sessions
   sessionsToDelete.forEach(sessionId => {
+    const session = activeSessions.get(sessionId);
+    if (session) {
+      console.log(`Deleting session ${sessionId} with ${session.chatHistory.length} messages and ${session.emojiHistory.length} emojis`);
+    }
     activeSessions.delete(sessionId);
   });
 }, 60000); // Check every minute
@@ -173,6 +177,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             if (!activeSessions.has(gameId)) {
               // Create new game session with empty players
+              console.log(`Creating new session ${gameId} with empty chat history`);
               const gameState = createGameState(gameId, []);
               activeSessions.set(gameId, {
                 gameState,
@@ -181,6 +186,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 chatHistory: [],
                 emojiHistory: []
               });
+            } else {
+              const existingSession = activeSessions.get(gameId)!;
+              console.log(`Using existing session ${gameId} with ${existingSession.chatHistory.length} messages and ${existingSession.emojiHistory.length} emojis`);
             }
             
             if (sessionId) {
@@ -208,6 +216,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   }));
                   
                   // Restore chat history for reconnecting player
+                  console.log(`Restoring chat history for ${player.name}: ${session.chatHistory.length} messages, ${session.emojiHistory.length} emojis`);
                   if (session.chatHistory.length > 0) {
                     session.chatHistory.forEach(chatMessage => {
                       ws.send(JSON.stringify({
@@ -535,6 +544,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   
                   // Store emoji reaction in session history
                   session.emojiHistory.push(emojiReaction);
+                  console.log(`Stored emoji reaction from ${player.name}. Total emojis in session: ${session.emojiHistory.length}`);
                   
                   // Broadcast emoji reaction to all players
                   broadcastToSession(sessionId, {
@@ -565,6 +575,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   
                   // Store chat message in session history
                   session.chatHistory.push(chatMessage);
+                  console.log(`Stored chat message from ${player.name}. Total messages in session: ${session.chatHistory.length}`);
                   
                   // Broadcast chat message to all players
                   broadcastToSession(sessionId, {
