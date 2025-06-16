@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import type { GameState, Player, Card, GameMessage } from "@shared/schema";
+import type { GameState, Player, Card, GameMessage, ChatMessage, EmojiReaction } from "@shared/schema";
 
 // Game logic utilities
 const suits = ['♣', '♠', '♥', '♦'];
@@ -41,6 +41,8 @@ const activeSessions = new Map<string, {
   gameState: GameState;
   clients: Set<WebSocket>;
   lastActivity: number;
+  chatHistory: ChatMessage[];
+  emojiHistory: EmojiReaction[];
 }>();
 
 // Session cleanup - removes inactive sessions after 7 minutes of no connected players
@@ -175,7 +177,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               activeSessions.set(gameId, {
                 gameState,
                 clients: new Set(),
-                lastActivity: Date.now()
+                lastActivity: Date.now(),
+                chatHistory: [],
+                emojiHistory: []
               });
             }
             
@@ -202,6 +206,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     data: { message: `Successfully reconnected to ongoing game as ${player.name}` },
                     timestamp: Date.now()
                   }));
+                  
+                  // Restore chat history for reconnecting player
+                  if (session.chatHistory.length > 0) {
+                    session.chatHistory.forEach(chatMessage => {
+                      ws.send(JSON.stringify({
+                        type: 'chatMessage',
+                        data: chatMessage,
+                        timestamp: Date.now()
+                      }));
+                    });
+                  }
+                  
+                  // Restore emoji history for reconnecting player  
+                  if (session.emojiHistory.length > 0) {
+                    session.emojiHistory.forEach(emojiReaction => {
+                      ws.send(JSON.stringify({
+                        type: 'emojiReaction',
+                        data: emojiReaction,
+                        timestamp: Date.now()
+                      }));
+                    });
+                  }
                 } else if (session.gameState.players.length < 7 && session.gameState.gamePhase === 'waiting') {
                   // Add new player with custom name (only if game hasn't started)
                   player = {
@@ -497,18 +523,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (session) {
                 const player = session.gameState.players.find(p => p.id === playerId);
                 if (player) {
+                  const emojiReaction: EmojiReaction = {
+                    id: `emoji_${Date.now()}_${Math.random()}`,
+                    emoji: message.emoji,
+                    playerId: playerId,
+                    playerName: player.name,
+                    timestamp: Date.now(),
+                    x: message.x,
+                    y: message.y
+                  };
+                  
+                  // Store emoji reaction in session history
+                  session.emojiHistory.push(emojiReaction);
+                  
                   // Broadcast emoji reaction to all players
                   broadcastToSession(sessionId, {
                     type: 'emojiReaction',
-                    data: {
-                      id: `emoji_${Date.now()}_${Math.random()}`,
-                      emoji: message.emoji,
-                      playerId: playerId,
-                      playerName: player.name,
-                      timestamp: Date.now(),
-                      x: message.x,
-                      y: message.y
-                    },
+                    data: emojiReaction,
                     timestamp: Date.now()
                   });
                 }
@@ -522,18 +553,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (session) {
                 const player = session.gameState.players.find(p => p.id === playerId);
                 if (player) {
+                  const chatMessage: ChatMessage = {
+                    id: `chat_${Date.now()}_${Math.random()}`,
+                    message: message.message,
+                    playerId: playerId,
+                    playerName: player.name,
+                    timestamp: Date.now(),
+                    x: message.x,
+                    y: message.y
+                  };
+                  
+                  // Store chat message in session history
+                  session.chatHistory.push(chatMessage);
+                  
                   // Broadcast chat message to all players
                   broadcastToSession(sessionId, {
                     type: 'chatMessage',
-                    data: {
-                      id: `chat_${Date.now()}_${Math.random()}`,
-                      message: message.message,
-                      playerId: playerId,
-                      playerName: player.name,
-                      timestamp: Date.now(),
-                      x: message.x,
-                      y: message.y
-                    },
+                    data: chatMessage,
                     timestamp: Date.now()
                   });
                 }
