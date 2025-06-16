@@ -449,11 +449,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     
                     // Process trick if all players have played
                     if (session.gameState.currentTrick.length === session.gameState.players.length) {
+                      console.log(`All players played in trick. Processing...`);
                       processTrick(session.gameState);
                       
                       // Check if round is complete
                       const allHandsEmpty = session.gameState.players.every(p => p.hand.length === 0);
                       console.log(`After trick in round ${session.gameState.currentRoundIndex + 1}: allHandsEmpty = ${allHandsEmpty}`);
+                      console.log(`Players' remaining cards: ${session.gameState.players.map(p => `${p.name}: ${p.hand.length}`).join(', ')}`);
+                      
                       if (allHandsEmpty) {
                         console.log(`Round ${session.gameState.currentRoundIndex + 1} complete - calling endRound`);
                         setTimeout(() => endRound(session.gameState), 2000);
@@ -611,7 +614,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   function startNewRound(gameState: GameState): void {
     const roundNum = gameState.roundOrder[gameState.currentRoundIndex];
-    console.log(`Starting round ${gameState.currentRoundIndex + 1} with ${roundNum} cards each`);
+    console.log(`=== STARTING ROUND ${gameState.currentRoundIndex + 1} ===`);
+    console.log(`Round order: [${gameState.roundOrder.join(', ')}]`);
+    console.log(`Current round index: ${gameState.currentRoundIndex}, Cards to deal: ${roundNum}`);
+    console.log(`Starting player index: ${gameState.startingPlayerIndex}`);
     console.log(`Players before dealing: ${gameState.players.map(p => `${p.name}: ${p.hand.length} cards`).join(', ')}`);
     
     dealCards(gameState, roundNum);
@@ -621,6 +627,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     console.log(`Players after dealing: ${gameState.players.map(p => `${p.name}: ${p.hand.length} cards`).join(', ')}`);
     console.log(`Game phase set to: ${gameState.gamePhase}`);
+    console.log(`=== ROUND ${gameState.currentRoundIndex + 1} SETUP COMPLETE ===`);
     
     // Broadcast updated game state with new cards
     broadcastToSession(gameState.id, {
@@ -700,7 +707,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gameState.currentPlayerIndex = gameState.startingPlayerIndex;
         gameState.gamePhase = 'playing';
         
-        // Broadcast updated game state again for next trick
+        console.log(`Next trick starting. Players' hands: ${gameState.players.map(p => `${p.name}: ${p.hand.length} cards`).join(', ')}`);
+        console.log(`Starting player for next trick: ${gameState.players[gameState.startingPlayerIndex].name}`);
+        
+        // Broadcast updated game state again for next trick - critical for card visibility
         broadcastToSession(gameState.id, {
           type: 'gameState',
           data: gameState,
@@ -723,7 +733,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     gameState.currentRoundIndex++;
     gameState.startingPlayerIndex = (gameState.startingPlayerIndex + 1) % gameState.players.length;
     
-    console.log(`Round ${previousRound} ended. Next round will be ${gameState.currentRoundIndex + 1} with ${gameState.roundOrder[gameState.currentRoundIndex] || 0} cards.`);
+    console.log(`=== ROUND ${previousRound} ENDED ===`);
+    console.log(`Final scores for round ${previousRound}: ${gameState.players.map(p => `${p.name}: ${p.points}pts (${p.wins}/${p.prediction})`).join(', ')}`);
+    console.log(`Next round will be ${gameState.currentRoundIndex + 1}/${gameState.roundOrder.length} with ${gameState.roundOrder[gameState.currentRoundIndex] || 0} cards`);
+    console.log(`New starting player: ${gameState.players[gameState.startingPlayerIndex].name}`);
     
     broadcastToSession(gameState.id, {
       type: 'roundEnded',
@@ -732,8 +745,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
     
     if (gameState.currentRoundIndex >= gameState.roundOrder.length) {
+      console.log(`=== GAME COMPLETE AFTER ${gameState.roundOrder.length} ROUNDS ===`);
       endGame(gameState);
     } else {
+      console.log(`Preparing for round ${gameState.currentRoundIndex + 1} in 3 seconds...`);
       setTimeout(() => startNewRound(gameState), 3000);
     }
   }
