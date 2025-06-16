@@ -53,7 +53,8 @@ export default function GameControls({ gameState, onStartGame, onMakePrediction 
           
           {needMorePlayers && isHost && (
             <div className="bg-orange-900/50 text-orange-200 px-4 py-2 rounded-lg text-sm">
-              Need at least 2 players to start
+              <div className="font-bold">Need at least 2 players to start</div>
+              <div className="text-xs mt-1">Share your game link with friends using the "Share Link" button above</div>
             </div>
           )}
           

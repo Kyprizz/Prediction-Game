@@ -85,6 +85,17 @@ export default function Welcome() {
         </div>
 
         <div className="space-y-4">
+          <div className="bg-blue-900/30 border border-blue-700 rounded-lg p-4 mb-6">
+            <h3 className="text-blue-300 font-semibold mb-2">🎮 Multiplayer Instructions</h3>
+            <div className="text-blue-200 text-sm space-y-1">
+              <p><strong>To play with friends:</strong></p>
+              <p>1. One person creates a new game</p>
+              <p>2. Share the game link with friends</p>
+              <p>3. Friends join using the shared link</p>
+              <p>4. Everyone will be in the same lobby</p>
+            </div>
+          </div>
+          
           <Button 
             onClick={createNewGame}
             className="bg-yellow-500 hover:bg-yellow-400 text-slate-900 font-bold text-xl px-12 py-4 h-auto rounded-lg transition-all duration-200 transform hover:scale-105 shadow-2xl w-full md:w-auto"
