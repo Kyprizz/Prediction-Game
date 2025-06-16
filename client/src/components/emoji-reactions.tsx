@@ -27,13 +27,16 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
   const messageTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const historyScrollRef = useRef<HTMLDivElement>(null);
 
-  // Handle incoming reactions - show floating version and play sound
+  // Handle incoming reactions with proper deduplication
+  const processedReactionIds = useRef<Set<string>>(new Set());
+  
   useEffect(() => {
     reactions.forEach(reaction => {
-      // Show floating reaction if not already shown
-      if (!visibleReactions.find(r => r.id === reaction.id) && 
+      // Show floating reaction if not already processed
+      if (!processedReactionIds.current.has(reaction.id) && 
           !reactionTimeouts.current.has(reaction.id)) {
         
+        processedReactionIds.current.add(reaction.id);
         setVisibleReactions(prev => [...prev, reaction]);
         
         // Play sound for the emoji
@@ -88,10 +91,20 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
     return () => {
       reactionTimeouts.current.forEach(timeout => clearTimeout(timeout));
       messageTimeouts.current.forEach(timeout => clearTimeout(timeout));
+      if (emojiClickTimeout.current) {
+        clearTimeout(emojiClickTimeout.current);
+      }
     };
   }, []);
 
+  const emojiClickTimeout = useRef<NodeJS.Timeout | null>(null);
+  
   const handleEmojiClick = (emoji: string, event: React.MouseEvent) => {
+    // Prevent rapid multiple clicks
+    if (emojiClickTimeout.current) {
+      return;
+    }
+    
     const rect = (event.target as HTMLElement).getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
@@ -99,6 +112,11 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
     // Sound will play when reaction is received, not on click to avoid double sound
     onSendEmoji(emoji, x, y);
     setShowPicker(false);
+    
+    // Debounce emoji clicks for 500ms
+    emojiClickTimeout.current = setTimeout(() => {
+      emojiClickTimeout.current = null;
+    }, 500);
   };
 
   const handleTogglePicker = () => {
