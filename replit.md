@@ -152,3 +152,4 @@ Preferred communication style: Simple, everyday language.
 - June 16, 2025: Implemented batch processing for historical messages to prevent individual messages from showing as floating animations - historical data now sent as complete batches
 - June 13, 2025: Fixed round skipping issue caused by race condition in nextRound handler - removed duplicate currentRoundIndex increment
 - June 13, 2025: Fixed floating animation issue for historical messages and emojis - new players only see live reactions, historical items only appear in chat history
+- June 13, 2025: Enhanced connection monitoring system with improved heartbeat detection, better reconnection handling, and immediate game state restoration after reconnection

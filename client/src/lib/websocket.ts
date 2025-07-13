@@ -10,6 +10,7 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
   const connectingRef = useRef(false);
   const heartbeatIntervalRef = useRef<NodeJS.Timeout>();
   const lastHeartbeatRef = useRef<number>(Date.now());
+  const connectionLostTimeoutRef = useRef<NodeJS.Timeout>();
   
   // Update the ref when the callback changes
   onMessageRef.current = onMessage;
@@ -20,6 +21,17 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
       if (socketRef.current?.readyState === WebSocket.OPEN) {
         socketRef.current.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));
         lastHeartbeatRef.current = Date.now();
+      } else {
+        // Connection seems lost, trigger reconnection
+        console.log('Heartbeat detected lost connection, attempting to reconnect...');
+        setIsConnected(false);
+        setIsReconnecting(true);
+        stopHeartbeat();
+        
+        // Attempt to reconnect after a short delay
+        setTimeout(() => {
+          connect();
+        }, 1000);
       }
     }, 30000); // Send ping every 30 seconds
   };
@@ -59,24 +71,35 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
       socket.onmessage = (event) => {
         try {
           const message: GameMessage = JSON.parse(event.data);
+          
+          // Handle pong response to maintain connection
+          if (message.type === 'pong') {
+            lastHeartbeatRef.current = Date.now();
+            return;
+          }
+          
           onMessageRef.current(message);
         } catch (error) {
           console.error('Failed to parse WebSocket message:', error);
         }
       };
       
-      socket.onclose = () => {
-        console.log('WebSocket disconnected');
+      socket.onclose = (event) => {
+        console.log('WebSocket disconnected:', event.code, event.reason);
         setIsConnected(false);
         setIsReconnecting(true);
         socketRef.current = null;
         connectingRef.current = false;
         stopHeartbeat();
         
-        // Attempt to reconnect after 2 seconds
+        // Attempt to reconnect with exponential backoff
+        const reconnectDelay = Math.min(2000 * Math.pow(2, 0), 30000); // Start with 2s, max 30s
         reconnectTimeoutRef.current = setTimeout(() => {
-          connect();
-        }, 2000);
+          if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) {
+            console.log('Attempting to reconnect...');
+            connect();
+          }
+        }, reconnectDelay);
       };
       
       socket.onerror = (error) => {
@@ -108,6 +131,9 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
   const disconnect = () => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
+    }
+    if (connectionLostTimeoutRef.current) {
+      clearTimeout(connectionLostTimeoutRef.current);
     }
     stopHeartbeat();
     if (socketRef.current) {

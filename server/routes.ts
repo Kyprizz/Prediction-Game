@@ -215,6 +215,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     timestamp: Date.now()
                   }));
                   
+                  // Send current game state immediately after reconnection
+                  ws.send(JSON.stringify({
+                    type: 'gameState',
+                    data: session.gameState,
+                    timestamp: Date.now()
+                  }));
+                  
                   // Restore chat history for reconnecting player
                   console.log(`Restoring chat history for ${player.name}: ${session.chatHistory.length} messages, ${session.emojiHistory.length} emojis`);
                   if (session.chatHistory.length > 0) {
@@ -619,6 +626,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
               type: 'pong',
               timestamp: Date.now()
             }));
+            
+            // Update session activity
+            if (sessionId) {
+              const session = activeSessions.get(sessionId);
+              if (session) {
+                session.lastActivity = Date.now();
+              }
+            }
             break;
         }
       } catch (error) {
@@ -631,8 +646,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     });
 
-    ws.on('close', () => {
-      console.log('WebSocket connection closed');
+    ws.on('close', (code, reason) => {
+      console.log(`WebSocket connection closed: ${code} - ${reason}`);
       if (sessionId) {
         const session = activeSessions.get(sessionId);
         if (session) {
@@ -641,7 +656,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Mark player as disconnected
           if (playerId) {
             const player = session.gameState.players.find(p => p.id === playerId);
-            if (player) player.connected = false;
+            if (player) {
+              player.connected = false;
+              console.log(`Player ${player.name} (${playerId}) disconnected from session ${sessionId}`);
+            }
           }
           
           // Update last activity when all players disconnect
@@ -651,11 +669,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`All players disconnected from session ${sessionId}. Cleanup timer started.`);
           }
           
-          // Broadcast player left if there are still connected clients
+          // Broadcast updated game state to remaining clients
           if (session.clients.size > 0) {
             broadcastToSession(sessionId, {
-              type: 'playerLeft',
-              data: { playerId },
+              type: 'gameState',
+              data: session.gameState,
               timestamp: Date.now()
             });
           }
