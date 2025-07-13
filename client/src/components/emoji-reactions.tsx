@@ -11,11 +11,12 @@ interface EmojiReactionsProps {
   onSendMessage: (message: string, x: number, y: number) => void;
   reactions: EmojiReaction[];
   messages: ChatMessage[];
+  historyMessages?: ChatMessage[];
 }
 
 const EMOJI_OPTIONS = ['👍', '👎', '😂', '😮', '😢', '😡', '🎉', '❤️', '🔥', '💯'];
 
-export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, messages }: EmojiReactionsProps) {
+export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, messages, historyMessages }: EmojiReactionsProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [showMessageDialog, setShowMessageDialog] = useState(false);
   const [messageText, setMessageText] = useState('');
@@ -30,80 +31,55 @@ export default function EmojiReactions({ onSendEmoji, onSendMessage, reactions, 
 
   // Handle incoming reactions with proper deduplication
   const processedReactionIds = useRef<Set<string>>(new Set());
-  const lastSeenReactionCount = useRef<number>(0);
   
   useEffect(() => {
-    // Only show floating animations for reactions that arrive after initial load
-    // This prevents historical reactions from showing as floating when joining
-    if (reactions.length > 0) {
-      const newReactionsCount = reactions.length - lastSeenReactionCount.current;
-      
-      // If we have more reactions than before, show floating for the newest ones only
-      if (newReactionsCount > 0 && lastSeenReactionCount.current > 0) {
-        const newReactions = reactions.slice(-newReactionsCount);
+    // Show floating animations for reactions that haven't been processed yet
+    reactions.forEach(reaction => {
+      if (!processedReactionIds.current.has(reaction.id) && 
+          !reactionTimeouts.current.has(reaction.id)) {
         
-        newReactions.forEach(reaction => {
-          if (!processedReactionIds.current.has(reaction.id) && 
-              !reactionTimeouts.current.has(reaction.id)) {
-            
-            processedReactionIds.current.add(reaction.id);
-            setVisibleReactions(prev => [...prev, reaction]);
-            
-            // Play sound for the emoji
-            playEmojiSound(reaction.emoji);
-            
-            // Set timeout for floating display (2 seconds)
-            const timeout = setTimeout(() => {
-              setVisibleReactions(prev => prev.filter(r => r.id !== reaction.id));
-              reactionTimeouts.current.delete(reaction.id);
-            }, 2000);
-            
-            reactionTimeouts.current.set(reaction.id, timeout);
-          }
-        });
+        processedReactionIds.current.add(reaction.id);
+        setVisibleReactions(prev => [...prev, reaction]);
+        
+        // Play sound for the emoji
+        playEmojiSound(reaction.emoji);
+        
+        // Set timeout for floating display (2 seconds)
+        const timeout = setTimeout(() => {
+          setVisibleReactions(prev => prev.filter(r => r.id !== reaction.id));
+          reactionTimeouts.current.delete(reaction.id);
+        }, 2000);
+        
+        reactionTimeouts.current.set(reaction.id, timeout);
       }
-      
-      lastSeenReactionCount.current = reactions.length;
-    }
+    });
   }, [reactions, playEmojiSound]);
 
   // Track messages that have been processed for floating display
   const processedMessageIds = useRef<Set<string>>(new Set());
-  const lastSeenMessageCount = useRef<number>(0);
   
   useEffect(() => {
     // Update persistent history with all messages from props
-    setAllMessages(messages.sort((a, b) => a.timestamp - b.timestamp));
+    const messagesToShow = historyMessages || messages;
+    setAllMessages(messagesToShow.sort((a, b) => a.timestamp - b.timestamp));
     
-    // Only show floating animations for messages that arrive after initial load
-    // This prevents historical messages from showing as floating when joining
-    if (messages.length > 0) {
-      const newMessagesCount = messages.length - lastSeenMessageCount.current;
-      
-      // If we have more messages than before, show floating for the newest ones only
-      if (newMessagesCount > 0 && lastSeenMessageCount.current > 0) {
-        const newMessages = messages.slice(-newMessagesCount);
+    // Show floating animations for messages that haven't been processed yet
+    messages.forEach(message => {
+      if (!processedMessageIds.current.has(message.id) && 
+          !messageTimeouts.current.has(message.id)) {
         
-        newMessages.forEach(message => {
-          if (!processedMessageIds.current.has(message.id) && 
-              !messageTimeouts.current.has(message.id)) {
-            
-            processedMessageIds.current.add(message.id);
-            setVisibleMessages(prev => [...prev, message]);
-            
-            // Set timeout for floating display (4 seconds)
-            const timeout = setTimeout(() => {
-              setVisibleMessages(prev => prev.filter(m => m.id !== message.id));
-              messageTimeouts.current.delete(message.id);
-            }, 4000);
-            
-            messageTimeouts.current.set(message.id, timeout);
-          }
-        });
+        processedMessageIds.current.add(message.id);
+        setVisibleMessages(prev => [...prev, message]);
+        
+        // Set timeout for floating display (4 seconds)
+        const timeout = setTimeout(() => {
+          setVisibleMessages(prev => prev.filter(m => m.id !== message.id));
+          messageTimeouts.current.delete(message.id);
+        }, 4000);
+        
+        messageTimeouts.current.set(message.id, timeout);
       }
-      
-      lastSeenMessageCount.current = messages.length;
-    }
+    });
   }, [messages]);
 
   // Auto-scroll to bottom when new messages arrive in history

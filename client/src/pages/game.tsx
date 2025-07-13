@@ -27,6 +27,8 @@ export default function Game() {
   const [trickWinner, setTrickWinner] = useState<Player | null>(null);
   const [emojiReactions, setEmojiReactions] = useState<EmojiReaction[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [liveEmojiReactions, setLiveEmojiReactions] = useState<EmojiReaction[]>([]);
+  const [liveChatMessages, setLiveChatMessages] = useState<ChatMessage[]>([]);
   const processedEmojiIds = useRef<Set<string>>(new Set());
   const processedMessageIds = useRef<Set<string>>(new Set());
   const hasJoinedRef = useRef(false);
@@ -153,12 +155,14 @@ export default function Game() {
         if (!processedEmojiIds.current.has(reaction.id)) {
           processedEmojiIds.current.add(reaction.id);
           
-          // Add to persistent array for history
+          // Add to both persistent array and live array for floating animations
           setEmojiReactions(prev => {
             const updated = [...prev, reaction];
             console.log(`Total emoji reactions: ${updated.length}`);
             return updated;
           });
+          
+          setLiveEmojiReactions(prev => [...prev, reaction]);
         }
         break;
       case 'chatMessage':
@@ -167,12 +171,14 @@ export default function Game() {
         if (!processedMessageIds.current.has(chatMsg.id)) {
           processedMessageIds.current.add(chatMsg.id);
           
-          // Add to persistent array for history
+          // Add to both persistent array and live array for floating animations
           setChatMessages(prev => {
             const updated = [...prev, chatMsg];
             console.log(`Total chat messages: ${updated.length}`);
             return updated;
           });
+          
+          setLiveChatMessages(prev => [...prev, chatMsg]);
         }
         break;
       case 'chatHistoryBatch':
@@ -403,8 +409,9 @@ export default function Game() {
       <EmojiReactions
         onSendEmoji={handleSendEmoji}
         onSendMessage={handleSendMessage}
-        reactions={emojiReactions}
-        messages={chatMessages}
+        reactions={liveEmojiReactions}
+        messages={liveChatMessages}
+        historyMessages={chatMessages}
       />
 
     </div>
