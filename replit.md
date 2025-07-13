@@ -150,3 +150,5 @@ Preferred communication style: Simple, everyday language.
 - June 16, 2025: Fixed emoji duplication issues with proper deduplication logic and click debouncing - single emoji taps now send only one emoji reaction
 - June 16, 2025: Fixed historical message floating animation issue - new players only see historical messages in chat history section, not as floating animations on screen
 - June 16, 2025: Implemented batch processing for historical messages to prevent individual messages from showing as floating animations - historical data now sent as complete batches
+- June 13, 2025: Fixed round skipping issue caused by race condition in nextRound handler - removed duplicate currentRoundIndex increment
+- June 13, 2025: Fixed floating animation issue for historical messages and emojis - new players only see live reactions, historical items only appear in chat history

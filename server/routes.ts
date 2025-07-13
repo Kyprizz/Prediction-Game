@@ -607,18 +607,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (sessionId) {
               const session = activeSessions.get(sessionId);
               if (session && session.gameState.gamePhase !== 'finished') {
+                // Only call endRound - it handles the round progression internally
                 endRound(session.gameState);
-                if (session.gameState.currentRoundIndex < session.gameState.roundOrder.length - 1) {
-                  session.gameState.currentRoundIndex++;
-                  startNewRound(session.gameState);
-                } else {
-                  endGame(session.gameState);
-                }
-                broadcastToSession(sessionId, {
-                  type: 'gameState',
-                  data: session.gameState,
-                  timestamp: Date.now()
-                });
               }
             }
             break;
