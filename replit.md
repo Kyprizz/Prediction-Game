@@ -154,3 +154,4 @@ Preferred communication style: Simple, everyday language.
 - June 13, 2025: Fixed floating animation issue for historical messages and emojis - new players only see live reactions, historical items only appear in chat history
 - June 13, 2025: Enhanced connection monitoring system with improved heartbeat detection, better reconnection handling, and immediate game state restoration after reconnection
 - June 13, 2025: Fixed first emoji and message display issue by separating live vs historical message handling - first reactions now show properly as floating animations
+- June 14, 2025: Fixed reconnection name persistence issue - players no longer need to re-enter their name when reconnecting after disconnection, names are saved in localStorage and automatically restored

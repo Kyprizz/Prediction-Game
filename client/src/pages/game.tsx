@@ -32,6 +32,7 @@ export default function Game() {
   const processedEmojiIds = useRef<Set<string>>(new Set());
   const processedMessageIds = useRef<Set<string>>(new Set());
   const hasJoinedRef = useRef(false);
+  const playerIdRef = useRef<string | null>(null);
 
   const { playCardSound, playTrickWinSound, playRoundEndSound, playGameEndSound } = useGameSounds();
 
@@ -39,6 +40,23 @@ export default function Game() {
     const timestamp = new Date().toLocaleTimeString();
     setGameLog(prev => [...prev, `[${timestamp}] ${message}`]);
   };
+
+  // Load saved player name and ID from localStorage on component mount
+  useEffect(() => {
+    const savedName = localStorage.getItem('playerName');
+    const savedId = localStorage.getItem('playerId');
+    
+    if (savedName && savedId) {
+      setPlayerName(savedName);
+      playerIdRef.current = savedId;
+      setShowNameEntry(false);
+    } else {
+      // Generate a unique player ID if none exists
+      const newId = `player-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      playerIdRef.current = newId;
+      localStorage.setItem('playerId', newId);
+    }
+  }, []);
 
   // Stable message handler
   const handleMessage = (message: GameMessage) => {
@@ -223,6 +241,9 @@ export default function Game() {
   const handleNameSubmit = (name: string) => {
     setPlayerName(name);
     setShowNameEntry(false);
+    
+    // Save name to localStorage for future reconnections
+    localStorage.setItem('playerName', name);
   };
 
   useEffect(() => {
@@ -233,12 +254,8 @@ export default function Game() {
       const urlParams = new URLSearchParams(window.location.search);
       const gameId = urlParams.get('game') || `game_${Date.now()}`;
       
-      // Generate unique player ID or retrieve existing one
-      let playerId = localStorage.getItem(`playerId_${gameId}`);
-      if (!playerId) {
-        playerId = `player_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        localStorage.setItem(`playerId_${gameId}`, playerId);
-      }
+      // Use persistent player ID from localStorage
+      const playerId = playerIdRef.current || `player_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
       
       sendMessage({
         type: 'joinGame',
@@ -259,22 +276,30 @@ export default function Game() {
 
   // Handle automatic rejoin on reconnection
   useEffect(() => {
-    if (isConnected && hasJoinedRef.current && currentPlayer && !isReconnecting) {
+    if (isConnected && hasJoinedRef.current && !isReconnecting) {
       const urlParams = new URLSearchParams(window.location.search);
       const gameId = urlParams.get('game');
+      const savedName = localStorage.getItem('playerName');
+      const playerId = playerIdRef.current;
       
-      if (gameId && currentPlayer.id) {
-        // Automatically rejoin with existing player data
+      if (gameId && playerId && savedName) {
+        // Automatically rejoin with saved player data
         sendMessage({
           type: 'joinGame',
           gameId: gameId,
-          playerId: currentPlayer.id,
-          playerName: currentPlayer.name
+          playerId: playerId,
+          playerName: savedName
         });
-        addLogMessage(`Reconnected as ${currentPlayer.name}`);
+        
+        // Update state with saved name if not already set
+        if (!playerName) {
+          setPlayerName(savedName);
+        }
+        
+        addLogMessage(`Reconnected as ${savedName}`);
       }
     }
-  }, [isConnected, isReconnecting, currentPlayer]);
+  }, [isConnected, isReconnecting]);
 
   const handleStartGame = () => {
     sendMessage({ type: 'startGame' });
