@@ -158,6 +158,9 @@ export default function Game() {
         addLogMessage(`👋 Player left`);
         break;
       case 'reconnected':
+        // Clear processed message IDs so historical messages can be received
+        processedMessageIds.current.clear();
+        processedEmojiIds.current.clear();
         addLogMessage(`🔄 ${message.data.message}`);
         break;
       case 'error':
@@ -202,36 +205,24 @@ export default function Game() {
       case 'chatHistoryBatch':
         const historicalMessages = message.data as ChatMessage[];
         console.log(`Received batch of ${historicalMessages.length} historical chat messages`);
-        const newHistoricalMessages = historicalMessages.filter(msg => !processedMessageIds.current.has(msg.id));
         
-        if (newHistoricalMessages.length > 0) {
-          newHistoricalMessages.forEach(msg => processedMessageIds.current.add(msg.id));
-          
-          // Add all historical messages to persistent array (no floating animations)
-          setChatMessages(prev => {
-            const combined = [...prev, ...newHistoricalMessages];
-            const sorted = combined.sort((a, b) => a.timestamp - b.timestamp);
-            console.log(`Total chat messages after batch: ${sorted.length}`);
-            return sorted;
-          });
-        }
+        // For historical batches, replace all messages instead of filtering
+        setChatMessages(historicalMessages.sort((a, b) => a.timestamp - b.timestamp));
+        
+        // Mark all historical messages as processed
+        historicalMessages.forEach(msg => processedMessageIds.current.add(msg.id));
+        console.log(`Total chat messages after batch: ${historicalMessages.length}`);
         break;
       case 'emojiHistoryBatch':
         const historicalEmojis = message.data as EmojiReaction[];
         console.log(`Received batch of ${historicalEmojis.length} historical emoji reactions`);
-        const newHistoricalEmojis = historicalEmojis.filter(emoji => !processedEmojiIds.current.has(emoji.id));
         
-        if (newHistoricalEmojis.length > 0) {
-          newHistoricalEmojis.forEach(emoji => processedEmojiIds.current.add(emoji.id));
-          
-          // Add all historical emojis to persistent array (no floating animations)
-          setEmojiReactions(prev => {
-            const combined = [...prev, ...newHistoricalEmojis];
-            const sorted = combined.sort((a, b) => a.timestamp - b.timestamp);
-            console.log(`Total emoji reactions after batch: ${sorted.length}`);
-            return sorted;
-          });
-        }
+        // For historical batches, replace all emojis instead of filtering
+        setEmojiReactions(historicalEmojis.sort((a, b) => a.timestamp - b.timestamp));
+        
+        // Mark all historical emojis as processed
+        historicalEmojis.forEach(emoji => processedEmojiIds.current.add(emoji.id));
+        console.log(`Total emoji reactions after batch: ${historicalEmojis.length}`);
         break;
     }
   };
@@ -246,51 +237,20 @@ export default function Game() {
     localStorage.setItem('playerName', name);
   };
 
+  // Unified connection handler
   useEffect(() => {
-    if (isConnected && !hasJoinedRef.current && playerName) {
-      hasJoinedRef.current = true;
-      
-      // Extract game ID from URL or create new one
+    if (isConnected && !hasJoinedRef.current) {
       const urlParams = new URLSearchParams(window.location.search);
       const gameId = urlParams.get('game') || `game_${Date.now()}`;
-      
-      // Use persistent player ID from localStorage
+      const savedName = localStorage.getItem('playerName');
       const playerId = playerIdRef.current || `player_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
       
-      sendMessage({
-        type: 'joinGame',
-        gameId: gameId,
-        playerId: playerId,
-        playerName: playerName
-      });
-      
-      setCurrentPlayer({ id: playerId, name: playerName, hand: [], prediction: 0, wins: 0, points: 0, connected: true });
-      addLogMessage(`Connected to game ${gameId} as ${playerName}`);
-      
-      // Update URL to include game ID
-      if (!urlParams.get('game')) {
-        window.history.replaceState({}, '', `?game=${gameId}`);
-      }
-    }
-  }, [isConnected, playerName]);
-
-  // Handle automatic rejoin on reconnection
-  useEffect(() => {
-    if (isConnected && !isReconnecting) {
-      const urlParams = new URLSearchParams(window.location.search);
-      const gameId = urlParams.get('game');
-      const savedName = localStorage.getItem('playerName');
-      const playerId = playerIdRef.current;
-      
-      // If we have a game ID in URL and saved player data, attempt to reconnect
-      if (gameId && playerId && savedName && !hasJoinedRef.current) {
+      // If we have saved name and game ID, auto-reconnect
+      if (savedName && urlParams.get('game') && !playerName) {
         hasJoinedRef.current = true;
-        
-        // Update state with saved name
         setPlayerName(savedName);
         setShowNameEntry(false);
         
-        // Automatically rejoin with saved player data
         sendMessage({
           type: 'joinGame',
           gameId: gameId,
@@ -301,8 +261,27 @@ export default function Game() {
         setCurrentPlayer({ id: playerId, name: savedName, hand: [], prediction: 0, wins: 0, points: 0, connected: true });
         addLogMessage(`Reconnected as ${savedName}`);
       }
+      // If we have playerName (manually entered), join normally
+      else if (playerName) {
+        hasJoinedRef.current = true;
+        
+        sendMessage({
+          type: 'joinGame',
+          gameId: gameId,
+          playerId: playerId,
+          playerName: playerName
+        });
+        
+        setCurrentPlayer({ id: playerId, name: playerName, hand: [], prediction: 0, wins: 0, points: 0, connected: true });
+        addLogMessage(`Connected to game ${gameId} as ${playerName}`);
+        
+        // Update URL to include game ID
+        if (!urlParams.get('game')) {
+          window.history.replaceState({}, '', `?game=${gameId}`);
+        }
+      }
     }
-  }, [isConnected, isReconnecting]);
+  }, [isConnected, playerName]);
 
   const handleStartGame = () => {
     sendMessage({ type: 'startGame' });
