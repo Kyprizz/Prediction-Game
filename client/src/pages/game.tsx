@@ -276,13 +276,20 @@ export default function Game() {
 
   // Handle automatic rejoin on reconnection
   useEffect(() => {
-    if (isConnected && hasJoinedRef.current && !isReconnecting) {
+    if (isConnected && !isReconnecting) {
       const urlParams = new URLSearchParams(window.location.search);
       const gameId = urlParams.get('game');
       const savedName = localStorage.getItem('playerName');
       const playerId = playerIdRef.current;
       
-      if (gameId && playerId && savedName) {
+      // If we have a game ID in URL and saved player data, attempt to reconnect
+      if (gameId && playerId && savedName && !hasJoinedRef.current) {
+        hasJoinedRef.current = true;
+        
+        // Update state with saved name
+        setPlayerName(savedName);
+        setShowNameEntry(false);
+        
         // Automatically rejoin with saved player data
         sendMessage({
           type: 'joinGame',
@@ -291,11 +298,7 @@ export default function Game() {
           playerName: savedName
         });
         
-        // Update state with saved name if not already set
-        if (!playerName) {
-          setPlayerName(savedName);
-        }
-        
+        setCurrentPlayer({ id: playerId, name: savedName, hand: [], prediction: 0, wins: 0, points: 0, connected: true });
         addLogMessage(`Reconnected as ${savedName}`);
       }
     }
