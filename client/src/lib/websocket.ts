@@ -54,6 +54,7 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const wsUrl = `${protocol}//${window.location.host}/ws`;
       
+      console.log(`Attempting WebSocket connection to: ${wsUrl}`);
       const socket = new WebSocket(wsUrl);
       
       socket.onopen = () => {
@@ -104,6 +105,7 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
       
       socket.onerror = (error) => {
         console.error('WebSocket error:', error);
+        console.error('WebSocket URL was:', wsUrl);
         connectingRef.current = false;
       };
       

@@ -169,6 +169,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const message = JSON.parse(data.toString());
         
         switch (message.type) {
+          case 'test':
+            // Handle debug test message
+            ws.send(JSON.stringify({
+              type: 'test-response',
+              message: 'WebSocket is working correctly!',
+              timestamp: Date.now()
+            }));
+            break;
           case 'joinGame':
             const gameId = message.gameId || 'default';
             sessionId = gameId;

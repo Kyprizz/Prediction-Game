@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket Debug</title>
+</head>
+<body>
+    <h1>WebSocket Connection Test</h1>
+    <div id="status">Connecting...</div>
+    <div id="logs"></div>
+    
+    <script>
+        const logs = document.getElementById('logs');
+        const status = document.getElementById('status');
+        
+        function log(message) {
+            const div = document.createElement('div');
+            div.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+            logs.appendChild(div);
+            console.log(message);
+        }
+        
+        // Test WebSocket connection
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const wsUrl = `${protocol}//${window.location.host}/ws`;
+        
+        log(`Attempting connection to: ${wsUrl}`);
+        log(`Current location: ${window.location.href}`);
+        log(`Protocol: ${window.location.protocol}`);
+        log(`Host: ${window.location.host}`);
+        
+        const socket = new WebSocket(wsUrl);
+        
+        socket.onopen = () => {
+            log('WebSocket connected successfully!');
+            status.textContent = 'Connected';
+            status.style.color = 'green';
+            
+            // Send a test message
+            socket.send(JSON.stringify({
+                type: 'test',
+                message: 'Hello from debug page'
+            }));
+        };
+        
+        socket.onmessage = (event) => {
+            log(`Received message: ${event.data}`);
+        };
+        
+        socket.onclose = (event) => {
+            log(`WebSocket closed: ${event.code} - ${event.reason}`);
+            status.textContent = 'Disconnected';
+            status.style.color = 'red';
+        };
+        
+        socket.onerror = (error) => {
+            log(`WebSocket error: ${error}`);
+            status.textContent = 'Error';
+            status.style.color = 'red';
+        };
+    </script>
+</body>
+</html>
