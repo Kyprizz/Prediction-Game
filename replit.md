@@ -159,3 +159,5 @@ Preferred communication style: Simple, everyday language.
 - June 14, 2025: Fixed host reconnection issue - host can now start games after reconnecting by correcting localStorage key mismatch (playerId vs playerId_${gameId})
 - June 14, 2025: Enhanced disconnection detection - players now see clear "Connection Lost" dialog after 5 seconds offline with options to refresh or wait for auto-reconnect
 - June 14, 2025: Improved WebSocket heartbeat system - more frequent ping/pong (15-second intervals) with better connection health monitoring and automatic reconnection attempts
+- June 14, 2025: Fixed round skipping issue - added comprehensive validation to prevent race conditions in round progression, enhanced logging for round transitions
+- June 14, 2025: Extended session cleanup timeout - increased from 7 minutes to 30 minutes to prevent premature session deletion during disconnections

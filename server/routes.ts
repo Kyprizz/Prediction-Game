@@ -45,8 +45,8 @@ const activeSessions = new Map<string, {
   emojiHistory: EmojiReaction[];
 }>();
 
-// Session cleanup - removes inactive sessions after 7 minutes of no connected players
-const SESSION_CLEANUP_INTERVAL = 7 * 60 * 1000; // 7 minutes in milliseconds
+// Session cleanup - removes inactive sessions after 30 minutes of no connected players
+const SESSION_CLEANUP_INTERVAL = 30 * 60 * 1000; // 30 minutes in milliseconds
 setInterval(() => {
   const now = Date.now();
   const sessionsToDelete: string[] = [];
@@ -785,8 +785,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       gameState.currentTrick = [];
       
       // Check if round is complete
-      if (gameState.players.every(p => p.hand.length === 0)) {
-        setTimeout(() => endRound(gameState), 2000);
+      const allPlayersOutOfCards = gameState.players.every(p => p.hand.length === 0);
+      console.log(`Round complete check: ${allPlayersOutOfCards ? 'Yes' : 'No'}`);
+      console.log(`Player hand sizes: ${gameState.players.map(p => `${p.name}: ${p.hand.length}`).join(', ')}`);
+      
+      if (allPlayersOutOfCards) {
+        console.log(`All players out of cards - round ${gameState.currentRoundIndex + 1} is complete`);
+        setTimeout(() => {
+          // Double-check the game state hasn't changed
+          if (gameState.gamePhase === 'playing' || gameState.gamePhase === 'scoring') {
+            endRound(gameState);
+          } else {
+            console.log(`Round already ended or transitioning, skipping duplicate endRound call`);
+          }
+        }, 2000);
       } else {
         // Reset to starting player for next trick (same player starts every trick in a round)
         gameState.currentPlayerIndex = gameState.startingPlayerIndex;
@@ -812,14 +824,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
     
+    // Additional validation: ensure all players have empty hands
+    const allPlayersOutOfCards = gameState.players.every(p => p.hand.length === 0);
+    if (!allPlayersOutOfCards) {
+      console.log('ERROR: endRound called but players still have cards!');
+      console.log(`Player hand sizes: ${gameState.players.map(p => `${p.name}: ${p.hand.length}`).join(', ')}`);
+      return;
+    }
+    
     gameState.gamePhase = 'transitioning';
     calculateRoundScores(gameState);
     const previousRound = gameState.currentRoundIndex + 1;
+    
+    console.log(`=== ROUND ${previousRound} ENDED ===`);
+    console.log(`Current round index before increment: ${gameState.currentRoundIndex}`);
+    console.log(`Round order: [${gameState.roundOrder.join(', ')}]`);
+    console.log(`Final scores for round ${previousRound}: ${gameState.players.map(p => `${p.name}: ${p.points}pts (${p.wins}/${p.prediction})`).join(', ')}`);
+    
+    // Validate the round index increment
+    if (gameState.currentRoundIndex >= gameState.roundOrder.length) {
+      console.log('ERROR: Round index already at maximum, cannot increment!');
+      endGame(gameState);
+      return;
+    }
+    
+    // Increment round index AFTER validation
     gameState.currentRoundIndex++;
     gameState.startingPlayerIndex = (gameState.startingPlayerIndex + 1) % gameState.players.length;
     
-    console.log(`=== ROUND ${previousRound} ENDED ===`);
-    console.log(`Final scores for round ${previousRound}: ${gameState.players.map(p => `${p.name}: ${p.points}pts (${p.wins}/${p.prediction})`).join(', ')}`);
+    console.log(`Current round index after increment: ${gameState.currentRoundIndex}`);
     console.log(`Next round will be ${gameState.currentRoundIndex + 1}/${gameState.roundOrder.length} with ${gameState.roundOrder[gameState.currentRoundIndex] || 0} cards`);
     console.log(`New starting player: ${gameState.players[gameState.startingPlayerIndex].name}`);
     
@@ -834,7 +867,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       endGame(gameState);
     } else {
       console.log(`Preparing for round ${gameState.currentRoundIndex + 1} in 3 seconds...`);
-      setTimeout(() => startNewRound(gameState), 3000);
+      setTimeout(() => {
+        // Final validation before starting new round
+        if (gameState.gamePhase === 'transitioning') {
+          startNewRound(gameState);
+        } else {
+          console.log('ERROR: Game phase changed during round transition, skipping new round start');
+        }
+      }, 3000);
     }
   }
 
