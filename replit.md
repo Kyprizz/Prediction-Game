@@ -156,3 +156,6 @@ Preferred communication style: Simple, everyday language.
 - June 13, 2025: Fixed first emoji and message display issue by separating live vs historical message handling - first reactions now show properly as floating animations
 - June 14, 2025: Fixed reconnection name persistence issue - players no longer need to re-enter their name when reconnecting after disconnection, names are saved in localStorage and automatically restored
 - June 14, 2025: Fixed chat history restoration on reconnection - historical messages and emojis are now properly restored when players reconnect, clearing processed message IDs and replacing batch history
+- June 14, 2025: Fixed host reconnection issue - host can now start games after reconnecting by correcting localStorage key mismatch (playerId vs playerId_${gameId})
+- June 14, 2025: Enhanced disconnection detection - players now see clear "Connection Lost" dialog after 5 seconds offline with options to refresh or wait for auto-reconnect
+- June 14, 2025: Improved WebSocket heartbeat system - more frequent ping/pong (15-second intervals) with better connection health monitoring and automatic reconnection attempts

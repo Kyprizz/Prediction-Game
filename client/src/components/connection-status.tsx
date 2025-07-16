@@ -18,7 +18,7 @@ export default function ConnectionStatus({ isConnected, isReconnecting }: Connec
 
   if (isReconnecting) {
     return (
-      <div className="fixed top-4 left-4 flex items-center gap-2 bg-yellow-500/90 text-white px-3 py-1 rounded-full text-sm z-50">
+      <div className="fixed top-4 left-4 flex items-center gap-2 bg-yellow-500/90 text-white px-3 py-1 rounded-full text-sm z-50 animate-pulse">
         <RotateCw className="h-4 w-4 animate-spin" />
         <span>Reconnecting...</span>
       </div>
@@ -26,9 +26,9 @@ export default function ConnectionStatus({ isConnected, isReconnecting }: Connec
   }
 
   return (
-    <div className="fixed top-4 left-4 flex items-center gap-2 bg-red-500/90 text-white px-3 py-1 rounded-full text-sm z-50">
+    <div className="fixed top-4 left-4 flex items-center gap-2 bg-red-500/90 text-white px-3 py-1 rounded-full text-sm z-50 animate-pulse">
       <WifiOff className="h-4 w-4" />
-      <span>Offline</span>
+      <span>Offline - Reconnecting soon...</span>
     </div>
   );
 }

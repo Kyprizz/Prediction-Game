@@ -13,6 +13,8 @@ import AdminPanel from '@/components/admin-panel';
 import NameEntryModal from '@/components/name-entry-modal';
 import TrickDisplay from '@/components/trick-display';
 import EmojiReactions from '@/components/emoji-reactions';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
 export default function Game() {
   const [gameState, setGameState] = useState<GameState | null>(null);
@@ -29,10 +31,12 @@ export default function Game() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [liveEmojiReactions, setLiveEmojiReactions] = useState<EmojiReaction[]>([]);
   const [liveChatMessages, setLiveChatMessages] = useState<ChatMessage[]>([]);
+  const [showOfflinePrompt, setShowOfflinePrompt] = useState(false);
   const processedEmojiIds = useRef<Set<string>>(new Set());
   const processedMessageIds = useRef<Set<string>>(new Set());
   const hasJoinedRef = useRef(false);
   const playerIdRef = useRef<string | null>(null);
+  const offlineTimeoutRef = useRef<NodeJS.Timeout>();
 
   const { playCardSound, playTrickWinSound, playRoundEndSound, playGameEndSound } = useGameSounds();
 
@@ -228,6 +232,26 @@ export default function Game() {
   };
 
   const { socket, isConnected, isReconnecting, sendMessage } = useWebSocket(handleMessage);
+  
+  // Show offline prompt after 5 seconds of being disconnected
+  useEffect(() => {
+    if (!isConnected && !isReconnecting) {
+      offlineTimeoutRef.current = setTimeout(() => {
+        setShowOfflinePrompt(true);
+      }, 5000);
+    } else {
+      if (offlineTimeoutRef.current) {
+        clearTimeout(offlineTimeoutRef.current);
+      }
+      setShowOfflinePrompt(false);
+    }
+    
+    return () => {
+      if (offlineTimeoutRef.current) {
+        clearTimeout(offlineTimeoutRef.current);
+      }
+    };
+  }, [isConnected, isReconnecting]);
 
   const handleNameSubmit = (name: string) => {
     setPlayerName(name);
@@ -420,6 +444,35 @@ export default function Game() {
         messages={liveChatMessages}
         historyMessages={chatMessages}
       />
+
+      {/* Offline Prompt Modal */}
+      <Dialog open={showOfflinePrompt} onOpenChange={setShowOfflinePrompt}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Connection Lost</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              You've been disconnected from the game. Other players can see you're offline.
+            </p>
+            <div className="flex gap-2">
+              <Button 
+                onClick={() => window.location.reload()} 
+                className="flex-1"
+              >
+                Refresh Page
+              </Button>
+              <Button 
+                onClick={() => setShowOfflinePrompt(false)} 
+                variant="outline"
+                className="flex-1"
+              >
+                Wait for Auto-Reconnect
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
     </div>
   );

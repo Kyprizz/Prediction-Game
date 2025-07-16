@@ -20,20 +20,31 @@ export function useWebSocket(onMessage: (message: GameMessage) => void) {
     heartbeatIntervalRef.current = setInterval(() => {
       if (socketRef.current?.readyState === WebSocket.OPEN) {
         socketRef.current.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));
-        lastHeartbeatRef.current = Date.now();
+        
+        // Check if we've received a pong response recently
+        if (Date.now() - lastHeartbeatRef.current > 45000) {
+          // Connection seems lost, trigger reconnection
+          console.log('Heartbeat detected lost connection (no pong), attempting to reconnect...');
+          setIsConnected(false);
+          setIsReconnecting(true);
+          stopHeartbeat();
+          
+          setTimeout(() => {
+            connect();
+          }, 1000);
+        }
       } else {
         // Connection seems lost, trigger reconnection
-        console.log('Heartbeat detected lost connection, attempting to reconnect...');
+        console.log('Heartbeat detected lost connection (socket not open), attempting to reconnect...');
         setIsConnected(false);
         setIsReconnecting(true);
         stopHeartbeat();
         
-        // Attempt to reconnect after a short delay
         setTimeout(() => {
           connect();
         }, 1000);
       }
-    }, 30000); // Send ping every 30 seconds
+    }, 15000); // Send ping every 15 seconds
   };
 
   const stopHeartbeat = () => {

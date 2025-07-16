@@ -11,7 +11,7 @@ export default function GameControls({ gameState, onStartGame, onMakePrediction 
   // Get current player from URL or local storage
   const urlParams = new URLSearchParams(window.location.search);
   const gameId = urlParams.get('game');
-  const currentPlayerId = localStorage.getItem(`playerId_${gameId}`);
+  const currentPlayerId = localStorage.getItem('playerId');
   
   const isHost = gameState && gameState.hostId === currentPlayerId;
   const canStartGame = isHost && gameState && gameState.gamePhase === 'waiting' && gameState.players.length >= 2;

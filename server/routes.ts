@@ -177,6 +177,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               timestamp: Date.now()
             }));
             break;
+          case 'ping':
+            // Handle heartbeat ping
+            ws.send(JSON.stringify({
+              type: 'pong',
+              timestamp: Date.now()
+            }));
+            break;
           case 'joinGame':
             const gameId = message.gameId || 'default';
             sessionId = gameId;
