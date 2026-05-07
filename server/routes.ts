@@ -426,18 +426,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       
                       winnerPlayer.wins = 1;
                       
+                      // Capture card info before clearing hands
+                      const revealedCards = session.gameState.players.map(p => ({ 
+                        player: p, 
+                        card: p.hand[0] 
+                      }));
+                      
                       broadcastToSession(sessionId, {
                         type: 'specialRoundWinner',
                         data: { 
                           winner: winnerPlayer, 
-                          cards: session.gameState.players.map(p => ({ 
-                            player: p, 
-                            card: p.hand[0] 
-                          })),
+                          cards: revealedCards,
                           gameState: session.gameState 
                         },
                         timestamp: Date.now()
                       });
+                      
+                      // Clear all player hands so endRound validation passes
+                      for (const player of session.gameState.players) {
+                        player.hand = [];
+                      }
+                      
+                      console.log(`Special round ${currentRoundIndex + 1} complete - hands cleared, calling endRound`);
                       
                       // End special round after 3 seconds
                       setTimeout(() => {
