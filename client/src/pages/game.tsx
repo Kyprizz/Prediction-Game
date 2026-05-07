@@ -416,12 +416,12 @@ export default function Game() {
         />
       )}
 
-      {showWinnerModal && gameState?.winner && (
+      {showWinnerModal && (gameState?.winner || gameState?.players?.length) && (
         <WinnerModal
           isOpen={showWinnerModal}
           onClose={() => setShowWinnerModal(false)}
-          winner={gameState.winner}
-          finalScores={gameState.players.sort((a, b) => b.points - a.points)}
+          winner={gameState!.winner ?? [...gameState!.players].sort((a, b) => b.points - a.points)[0]}
+          finalScores={[...gameState!.players].sort((a, b) => b.points - a.points)}
           onPlayAgain={handleNewGame}
         />
       )}
@@ -444,6 +444,14 @@ export default function Game() {
         messages={liveChatMessages}
         historyMessages={chatMessages}
       />
+
+      {gameState && (
+        <AdminPanel
+          gameState={gameState}
+          onSendMessage={sendMessage}
+          onTestScoreboard={() => setShowWinnerModal(true)}
+        />
+      )}
 
       {/* Offline Prompt Modal */}
       <Dialog open={showOfflinePrompt} onOpenChange={setShowOfflinePrompt}>

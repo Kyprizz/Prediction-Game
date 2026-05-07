@@ -9,9 +9,10 @@ import type { GameState, Player } from '@shared/schema';
 interface AdminPanelProps {
   gameState: GameState | null;
   onSendMessage: (message: any) => void;
+  onTestScoreboard?: () => void;
 }
 
-export default function AdminPanel({ gameState, onSendMessage }: AdminPanelProps) {
+export default function AdminPanel({ gameState, onSendMessage, onTestScoreboard }: AdminPanelProps) {
   const [selectedPlayer, setSelectedPlayer] = useState<string>('');
   const [predictionValue, setPredictionValue] = useState<number>(0);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -96,6 +97,17 @@ export default function AdminPanel({ gameState, onSendMessage }: AdminPanelProps
               >
                 Force Next Round
               </Button>
+
+              {onTestScoreboard && (
+                <Button
+                  onClick={onTestScoreboard}
+                  size="sm"
+                  variant="outline"
+                  className="w-full border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/10"
+                >
+                  🏆 Preview Scoreboard
+                </Button>
+              )}
             </div>
 
             {/* Player Controls */}

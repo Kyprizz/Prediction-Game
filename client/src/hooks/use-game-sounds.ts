@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
 export function useGameSounds() {
-  const playSound = useCallback((frequency: number, duration: number, type: OscillatorType = 'sine') => {
+  const playSound = useCallback((frequency: number, duration: number, type: OscillatorType = 'sine', volume = 0.3) => {
     try {
       const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       const oscillator = audioContext.createOscillator();
@@ -13,7 +13,7 @@ export function useGameSounds() {
       oscillator.frequency.value = frequency;
       oscillator.type = type;
       
-      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
       
       oscillator.start(audioContext.currentTime);
@@ -39,10 +39,22 @@ export function useGameSounds() {
   }, [playSound]);
 
   const playGameEndSound = useCallback(() => {
-    // Victory fanfare
-    const notes = [523, 659, 784, 1047]; // C, E, G, C
-    notes.forEach((note, index) => {
-      setTimeout(() => playSound(note, 0.5, 'triangle'), index * 200);
+    // Grand victory fanfare — ascending arpeggio then triumphant chord
+    const fanfare = [
+      { note: 392, delay: 0,    dur: 0.25 },   // G4
+      { note: 523, delay: 200,  dur: 0.25 },   // C5
+      { note: 659, delay: 400,  dur: 0.25 },   // E5
+      { note: 784, delay: 600,  dur: 0.25 },   // G5
+      { note: 1047, delay: 800, dur: 0.5  },   // C6 (peak)
+      // short pause then resolution chord
+      { note: 784,  delay: 1200, dur: 0.6 },
+      { note: 988,  delay: 1220, dur: 0.6 },
+      { note: 1175, delay: 1240, dur: 0.6 },
+      // final long note
+      { note: 1047, delay: 1900, dur: 1.0 },
+    ];
+    fanfare.forEach(({ note, delay, dur }) => {
+      setTimeout(() => playSound(note, dur, 'triangle', 0.25), delay);
     });
   }, [playSound]);
 
